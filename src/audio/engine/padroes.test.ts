@@ -27,6 +27,11 @@ describe('eventosDoPasso', () => {
     ]);
   });
 
+  it('nota fantasma da caixa só no último contratempo do compasso', () => {
+    const fantasmas = Array.from({ length: 16 }, (_, i) => eventosDoPasso(i, 'A').fantasma);
+    expect(fantasmas.flatMap((f, i) => (f ? [i] : []))).toEqual([7, 15]);
+  });
+
   it('chimbal mais forte nos tempos que nos contratempos', () => {
     expect(eventosDoPasso(0, 'A').chimbal).toBeGreaterThan(eventosDoPasso(1, 'A').chimbal);
   });

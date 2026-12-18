@@ -4,6 +4,10 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/); 
 
 ## [Não lançado]
 
+### Alterado
+
+- Base de blues com som de verdade: bateria (chimbal, caixa com nota fantasma, bumbo) e piano gravados da Versilian Community Sample Library (CC0) no lugar dos sons sintetizados, com pequenas variações de tempo e intensidade, ambiência de sala e aviso de "Carregando sons…" (cerca de 400 KB, baixados só ao tocar).
+
 ### Adicionado
 
 - Armazenamento local das tentativas de exercício no IndexedDB com Dexie (#18): migrações versionadas, consulta por exercício e data, e exportação/importação de backup em JSON (mesclar sem duplicar ou substituir, com validação antes de gravar).
