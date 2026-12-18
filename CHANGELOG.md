@@ -6,6 +6,7 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/); 
 
 ### Adicionado
 
+- Teste do microfone: escolha do dispositivo de entrada (microfone ou interface de áudio USB) e timbres separados para violão, amplificador e entrada direta (#3).
 - Página "Teste do microfone" (#3): afinador com nota, desvio em cents, clareza e volume, e teste guiado de 20 a 50 notas entre as casas 0 e 12, com placar de acerto, erros de oitava e tempo de reconhecimento, e botão para copiar o resultado.
 - Núcleo musical: conversão de frequência para nota (com cents) e mapa do braço em afinação padrão.
 - CI no GitHub Actions: lint, tipos, testes com cobertura, build, auditoria de dependências e testes ponta a ponta em todo PR (#2).

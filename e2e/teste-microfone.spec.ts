@@ -32,6 +32,7 @@ test('reconhece um Lá2 vindo de um microfone simulado', async ({ baseURL, brows
     await page.goto(`${baseURL}/#/teste-microfone`);
     await page.getByRole('button', { name: 'Ligar microfone' }).click();
     await expect(page.getByTestId('nota-atual')).toHaveText('Lá (A2)', { timeout: 10_000 });
+    await expect(page.getByRole('combobox', { name: 'Entrada' })).toBeVisible();
 
     // O teste guiado registra a nota a cada novo ataque (o arquivo repete a cada 1 s).
     await page.getByRole('button', { name: 'Começar teste' }).click();
