@@ -11,3 +11,96 @@ main {
   margin: 0 auto;
   padding: 2rem 1rem;
 }
+nav {
+  display: flex;
+  gap: 1rem;
+  padding: 0.75rem 1rem;
+  border-bottom: 1px solid color-mix(in srgb, currentColor 20%, transparent);
+}
+nav a[aria-current="page"] {
+  font-weight: 700;
+}
+section {
+  margin-top: 2rem;
+}
+button,
+select {
+  font: inherit;
+  padding: 0.4rem 0.8rem;
+}
+button:focus-visible,
+select:focus-visible,
+a:focus-visible {
+  outline: 3px solid #2563eb;
+  outline-offset: 2px;
+}
+.controles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  align-items: center;
+}
+.nota-grande {
+  font-size: 2.5rem;
+  font-weight: 700;
+  margin: 0.5rem 0;
+}
+.medidor-trilho {
+  position: relative;
+  height: 1.5rem;
+  border-radius: 0.75rem;
+  background: color-mix(in srgb, currentColor 12%, transparent);
+}
+.medidor-centro {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: currentColor;
+}
+.medidor-ponteiro {
+  position: absolute;
+  top: 0.15rem;
+  width: 1.2rem;
+  height: 1.2rem;
+  margin-left: -0.6rem;
+  border-radius: 50%;
+  background: #b45309;
+  transition: left 80ms linear;
+}
+.medidor-ponteiro.afinado {
+  background: #15803d;
+}
+.dados {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 0.25rem 1rem;
+}
+.dados dd {
+  margin: 0;
+}
+.erro {
+  color: #b91c1c;
+  font-weight: 600;
+}
+.ok {
+  color: #15803d;
+  font-weight: 600;
+}
+@media (prefers-color-scheme: dark) {
+  .erro {
+    color: #f87171;
+  }
+  .ok {
+    color: #4ade80;
+  }
+}
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
