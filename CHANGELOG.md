@@ -6,6 +6,8 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/); 
 
 ### Adicionado
 
+- Página "Teste do microfone" (#3): afinador com nota, desvio em cents, clareza e volume, e teste guiado de 20 a 50 notas entre as casas 0 e 12, com placar de acerto, erros de oitava e tempo de reconhecimento, e botão para copiar o resultado.
+- Núcleo musical: conversão de frequência para nota (com cents) e mapa do braço em afinação padrão.
 - CI no GitHub Actions: lint, tipos, testes com cobertura, build, auditoria de dependências e testes ponta a ponta em todo PR (#2).
 - Deploy automático do `main` no GitHub Pages (#2).
 - Esqueleto do projeto: Vite + React 19 + TypeScript estrito, Biome, Vitest com cobertura mínima de 90% no núcleo, Playwright (desktop e celular) e estrutura de pastas por camada (#1).
