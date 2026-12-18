@@ -10,6 +10,8 @@ export const PASSOS_POR_COMPASSO = 8;
 export interface EventosDoPasso {
   bumbo: boolean;
   caixa: boolean;
+  /** Nota fantasma da caixa (bem fraca), que dá o balanço antes do tempo 1. */
+  fantasma: boolean;
   /** Intensidade do chimbal (0–1); tempos mais fortes que contratempos. */
   chimbal: number;
   /** Nota do baixo, ex.: "A1". */
@@ -41,6 +43,7 @@ export function eventosDoPasso(passo: number, raiz: string): EventosDoPasso {
   return {
     bumbo: p === 0 || p === 4,
     caixa: p === 2 || p === 6,
+    fantasma: p === 7,
     chimbal: p % 2 === 0 ? 0.8 : 0.45,
     baixo: Note.simplify(Note.transpose(`${raiz}1`, intervalo)),
     acorde: p === 2 || p === 6 ? voicingDominante(raiz) : [],

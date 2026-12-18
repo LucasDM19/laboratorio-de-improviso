@@ -3,8 +3,8 @@ import type { CompassoHarmonico } from '../../core';
 import { eventosDoPasso, PASSOS_POR_COMPASSO } from './padroes';
 
 /**
- * Motor da base de blues (issue #4): bateria, baixo e acordes sintetizados com Tone.js,
- * em loop de 12 compassos. Mede eventos que chegaram atrasados ao agendador de áudio.
+ * Motor da base de blues (issue #4): bateria e piano com amostras gravadas (CC0), tocados
+ * com Tone.js em loop de 12 compassos. Mede eventos que chegaram atrasados ao agendador de áudio.
  */
 
 export interface Estatisticas {
@@ -25,7 +25,7 @@ export interface OpcoesBase {
 const SWING_SHUFFLE = 0.66; // colcheias em quiáltera, o "balanço" do blues
 
 export class BaseBlues {
-  private instrumentos: ReturnType<typeof criarInstrumentos> | null = null;
+  private instrumentos: Awaited<ReturnType<typeof criarInstrumentos>> | null = null;
   private idRepeticao: number | null = null;
   private passo = 0;
   private compassos: CompassoHarmonico[] = [];
@@ -38,7 +38,7 @@ export class BaseBlues {
   async tocar({ compassos, bpm, shuffle, aoCompasso }: OpcoesBase): Promise<void> {
     await Tone.start();
     this.parar();
-    this.instrumentos ??= criarInstrumentos();
+    this.instrumentos ??= await criarInstrumentos();
     this.compassos = compassos;
     this.passo = 0;
     this.estat = { eventos: 0, atrasados: 0, piorAtrasoMs: 0 };
@@ -61,11 +61,12 @@ export class BaseBlues {
       const compasso = this.compassos[indice];
       if (!compasso) return;
       const e = eventosDoPasso(this.passo, compasso.raiz);
-      if (e.bumbo) inst.bumbo.triggerAttackRelease('C1', '8n', tempo);
-      if (e.caixa) inst.caixa.triggerAttackRelease('16n', tempo);
-      inst.chimbal.triggerAttackRelease('32n', tempo, e.chimbal);
-      inst.baixo.triggerAttackRelease(e.baixo, '8n', tempo, 0.9);
-      if (e.acorde.length) inst.acordes.triggerAttackRelease(e.acorde, '8n', tempo, 0.5);
+      if (e.bumbo) inst.bumbo(tempo);
+      if (e.caixa) inst.caixa(tempo, this.passo % 16 >= 8);
+      if (e.fantasma) inst.fantasma(tempo);
+      inst.chimbal(tempo, e.chimbal);
+      inst.baixo(e.baixo, tempo);
+      if (e.acorde.length) inst.acorde(e.acorde, tempo);
 
       if (this.passo % PASSOS_POR_COMPASSO === 0 && aoCompasso) {
         Tone.getDraw().schedule(() => aoCompasso(indice), tempo);
@@ -100,32 +101,75 @@ export class BaseBlues {
   }
 }
 
-function criarInstrumentos() {
-  const saida = new Tone.Compressor(-18, 3).toDestination();
-  const bumbo = new Tone.MembraneSynth({ pitchDecay: 0.03, octaves: 6 }).connect(saida);
-  bumbo.volume.value = -4;
-  const caixa = new Tone.NoiseSynth({
-    noise: { type: 'white' },
-    envelope: { attack: 0.001, decay: 0.15, sustain: 0 },
-  }).connect(saida);
-  caixa.volume.value = -14;
-  const filtroChimbal = new Tone.Filter(7000, 'highpass').connect(saida);
-  const chimbal = new Tone.NoiseSynth({
-    noise: { type: 'white' },
-    envelope: { attack: 0.001, decay: 0.04, sustain: 0 },
-  }).connect(filtroChimbal);
-  chimbal.volume.value = -20;
-  const baixo = new Tone.MonoSynth({
-    oscillator: { type: 'triangle' },
-    filter: { Q: 1, type: 'lowpass' },
-    filterEnvelope: { attack: 0.005, decay: 0.15, sustain: 0.3, baseFrequency: 200, octaves: 2 },
-    envelope: { attack: 0.005, decay: 0.2, sustain: 0.4, release: 0.1 },
-  }).connect(saida);
-  baixo.volume.value = -6;
-  const acordes = new Tone.PolySynth(Tone.Synth, {
-    oscillator: { type: 'triangle' },
-    envelope: { attack: 0.01, decay: 0.25, sustain: 0.1, release: 0.2 },
-  }).connect(saida);
-  acordes.volume.value = -16;
-  return { bumbo, caixa, chimbal, baixo, acordes };
+/** Amostras gravadas (Versilian Community Sample Library, CC0), em public/amostras. */
+const PASTA = `${import.meta.env.BASE_URL}amostras/`;
+const NOTAS_PIANO = ['C1', 'G1', 'C2', 'G2', 'C3', 'G3', 'C4', 'G4', 'C5'];
+
+/** Pequena variação humana: ninguém toca duas vezes igual nem exatamente na grade. */
+function humano(maxMs: number) {
+  return (Math.random() * maxMs) / 1000;
+}
+function variar(db: number) {
+  return (Math.random() * 2 - 1) * db;
+}
+
+async function criarInstrumentos() {
+  const saida = new Tone.Compressor(-20, 2.5).toDestination();
+  const sala = new Tone.Reverb({ decay: 1.4, preDelay: 0.01, wet: 0.18 }).connect(saida);
+  await sala.ready;
+
+  const bateria = new Tone.Players(
+    {
+      bumbo: `${PASTA}bumbo.mp3`,
+      caixa: `${PASTA}caixa-v7.mp3`,
+      caixa2: `${PASTA}caixa-v5.mp3`,
+      fantasma: `${PASTA}caixa-fantasma.mp3`,
+      chimbal: `${PASTA}chimbal-v3.mp3`,
+      chimbalForte: `${PASTA}chimbal-v4.mp3`,
+    },
+    { fadeOut: 0.05 },
+  ).connect(sala);
+  // O bumbo de orquestra fica mais "bateria" sem os graves longos e o ataque mais seco.
+  const filtroBumbo = new Tone.Filter(180, 'lowpass').connect(saida);
+  bateria.player('bumbo').disconnect().connect(filtroBumbo);
+
+  const piano = new Tone.Sampler({
+    urls: Object.fromEntries(NOTAS_PIANO.map((n) => [n, `piano-${n}.mp3`])),
+    baseUrl: PASTA,
+    release: 0.4,
+  }).connect(sala);
+
+  await Tone.loaded();
+
+  return {
+    bumbo(tempo: number) {
+      const p = bateria.player('bumbo');
+      p.volume.value = -2 + variar(1);
+      p.start(tempo + humano(4));
+    },
+    caixa(tempo: number, alterna: boolean) {
+      const p = bateria.player(alterna ? 'caixa2' : 'caixa');
+      p.volume.value = (alterna ? -3 : -6) + variar(1.5);
+      p.start(tempo + humano(6));
+    },
+    fantasma(tempo: number) {
+      const p = bateria.player('fantasma');
+      p.volume.value = -20 + variar(3);
+      p.start(tempo + humano(8));
+    },
+    chimbal(tempo: number, intensidade: number) {
+      const p = bateria.player(intensidade > 0.6 ? 'chimbalForte' : 'chimbal');
+      p.volume.value = -14 + 10 * Math.log10(intensidade) + variar(2);
+      p.start(tempo + humano(5));
+    },
+    baixo(nota: string, tempo: number) {
+      piano.triggerAttackRelease(nota, '8n', tempo + humano(5), 0.75 + variar(0.08));
+    },
+    acorde(notas: string[], tempo: number) {
+      // Notas do acorde levemente espalhadas, como uma mão de verdade.
+      notas.forEach((n, i) => {
+        piano.triggerAttackRelease(n, '8n', tempo + i * 0.006 + humano(6), 0.45 + variar(0.06));
+      });
+    },
+  };
 }
