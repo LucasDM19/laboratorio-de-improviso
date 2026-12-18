@@ -13,13 +13,13 @@
 
 **Por que esta ideia, entre as dos três documentos:** o documento 3 recomenda começar por **um módulo piloto pequeno e completo** e alerta contra criar uma plataforma inteira de saída. O perfil do Lucas (7 anos de guitarra e violão, parou na etapa de improvisação, base intermediária) aponta para o piloto certo: a ponte entre **teoria que ele já viu** (intervalos, escalas, acordes) e **o que ele quer fazer** (improvisar). Isso combina quatro ideias dos documentos num único fluxo, sem dispersar:
 
-| Ideia de origem | Como entra no produto |
-|---|---|
-| Treino auditivo gamificado (doc 2, §2.3) | Módulo **Ouvido**: intervalos, qualidades de acorde, funções harmônicas |
-| Leitor interativo com teclado virtual (doc 2, §2.1) | Adaptado para **braço da guitarra** em vez de teclado |
-| Oficina de ritmo e groove (doc 3, §3.3) | **Bases geradas** (bateria + baixo + acordes) com swing, andamento e loop |
-| Trilha "Jazz e Improvisação" (doc 2, §5.1) + diagnóstico de domínio (doc 3, §3.7) | **Trilha de improviso** com mapa de domínio por habilidade |
-| Desafios de composição e portfólio (doc 3, §3.5) | **Missões de jam** gravadas e guardadas como diário de evolução |
+| Ideia de origem                                                                   | Como entra no produto                                                     |
+| --------------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
+| Treino auditivo gamificado (doc 2, §2.3)                                          | Módulo **Ouvido**: intervalos, qualidades de acorde, funções harmônicas   |
+| Leitor interativo com teclado virtual (doc 2, §2.1)                               | Adaptado para **braço da guitarra** em vez de teclado                     |
+| Oficina de ritmo e groove (doc 3, §3.3)                                           | **Bases geradas** (bateria + baixo + acordes) com swing, andamento e loop |
+| Trilha "Jazz e Improvisação" (doc 2, §5.1) + diagnóstico de domínio (doc 3, §3.7) | **Trilha de improviso** com mapa de domínio por habilidade                |
+| Desafios de composição e portfólio (doc 3, §3.5)                                  | **Missões de jam** gravadas e guardadas como diário de evolução           |
 
 **O diferencial:** o app **escuta você tocar** pelo microfone (detecção de altura monofônica) e dá retorno sobre o que importa no improviso, por exemplo "você terminou 7 de 10 frases numa nota do acorde". Não é mais um quiz de teoria: é teoria aplicada no instrumento, com feedback imediato.
 
@@ -65,16 +65,19 @@ Cada etapa liga a um conceito do OMT2 e mostra um link "Saiba mais no livro".
 ### 3.2. Módulos
 
 **A. Braço (fretboard)**
+
 - Mostrar notas, intervalos, tríades, tétrades e escalas no braço, em qualquer tom, com afinação padrão (outras afinações depois).
 - Exercícios em que **o app pede e você toca**: "toque a 3ª maior de Lá na 5ª corda", "toque o arpejo de Dm7 na posição V", "encontre todas as notas Sol entre as casas 0 e 12".
 - Visualização por sistema de posições (CAGED e 3 notas por corda como opções).
 
 **B. Ouvido**
+
 - Reconhecimento de intervalos (melódicos e harmônicos), qualidade de tríades e tétrades, graus de uma progressão (I–IV–V, ii–V–I) e "qual nota da escala é esta" em relação a um centro tonal.
 - Resposta por clique **ou tocando a resposta na guitarra** (cantar/tocar é o que transfere para o improviso).
 - Revisão espaçada: o que você erra volta mais vezes.
 
 **C. Jam guiada (o coração do app)**
+
 - Base gerada em tempo real: bateria, baixo e acordes, com estilo (blues, rock, pop, bossa, jazz swing), andamento e tom configuráveis.
 - **Missões** com critério mensurável, por exemplo:
   - "Use só a pentatônica menor de Lá sobre o blues em Lá" (aquecimento).
@@ -86,6 +89,7 @@ Cada etapa liga a um conceito do OMT2 e mostra um link "Saiba mais no livro".
 - Depois: pontuação por critério, gráfico simples da sessão e gravação salva no diário.
 
 **D. Progresso e gamificação**
+
 - XP por atividade concluída, níveis por **habilidade** (não um nível único), sequência de dias com "congelamento" para não punir um dia perdido.
 - Mapa de domínio: braço, intervalos, acordes, escalas, notas-alvo, ritmo e frase.
 - Desafios semanais ("chefões"): uma jam mais longa que combina as habilidades da semana.
@@ -95,16 +99,16 @@ Princípio de gamificação: recompensar **prática deliberada e consistência**
 
 ### 3.3. Trilha de improviso (conteúdo do MVP e logo depois)
 
-| Nível | Tema | Conceitos do OMT2 (a mapear na Fase 0) |
-|---|---|---|
-| 1 | Pentatônica e blues de 12 compassos | escalas, blues |
-| 2 | Notas do acorde (arpejos de tríades) sobre I–IV–V | tríades, funções harmônicas |
-| 3 | Escala maior e campo harmônico; tocar "dentro" de cada acorde | escala maior, acordes diatônicos |
-| 4 | Tétrades e ii–V–I | acordes de sétima, jazz |
-| 5 | Notas-guia (3ªs e 7ªs) e resolução | condução de vozes aplicada ao solo |
-| 6 | Modos e escolha de escala por acorde | modos, harmonia de jazz |
-| 7 | Ritmo e fraseado: síncope, deslocamento, motivo | ritmo e métrica |
-| 8 | Menor harmônica/melódica sobre V7 em tom menor | modo menor, dominantes |
+| Nível | Tema                                                          | Conceitos do OMT2 (a mapear na Fase 0) |
+| ----- | ------------------------------------------------------------- | -------------------------------------- |
+| 1     | Pentatônica e blues de 12 compassos                           | escalas, blues                         |
+| 2     | Notas do acorde (arpejos de tríades) sobre I–IV–V             | tríades, funções harmônicas            |
+| 3     | Escala maior e campo harmônico; tocar "dentro" de cada acorde | escala maior, acordes diatônicos       |
+| 4     | Tétrades e ii–V–I                                             | acordes de sétima, jazz                |
+| 5     | Notas-guia (3ªs e 7ªs) e resolução                            | condução de vozes aplicada ao solo     |
+| 6     | Modos e escolha de escala por acorde                          | modos, harmonia de jazz                |
+| 7     | Ritmo e fraseado: síncope, deslocamento, motivo               | ritmo e métrica                        |
+| 8     | Menor harmônica/melódica sobre V7 em tom menor                | modo menor, dominantes                 |
 
 O MVP entrega os níveis 1 a 3. Os demais entram nas fases seguintes.
 
@@ -114,19 +118,19 @@ O MVP entrega os níveis 1 a 3. Os demais entram nas fases seguintes.
 
 As decisões principais estão registradas como ADRs em [`docs/adr/`](adr/). Resumo:
 
-| Tema | Decisão | Por quê |
-|---|---|---|
-| Plataforma | **App web PWA, local-first** (sem servidor no MVP) | Roda no PC e no celular ao lado do instrumento, instala sem loja, funciona offline, custo zero de hospedagem. [ADR 0001](adr/0001-app-web-local-first.md) |
-| Linguagem | **TypeScript** em modo estrito | Tipagem forte para o modelo musical (nota, intervalo, acorde), menos bugs sutis. |
-| UI | **React 19 + Vite** | Ecossistema grande, fácil de achar ajuda; Vite dá build rápido e PWA por plugin. [ADR 0002](adr/0002-stack.md) |
-| Teoria musical | **tonal** (biblioteca) + **núcleo próprio** fino e 100% testado | Não reinventar nomes de acordes e escalas, mas manter as regras pedagógicas no nosso código. [ADR 0003](adr/0003-motor-musical-deterministico.md) |
-| Áudio (síntese e bases) | **Tone.js** (Web Audio) | Agendamento preciso de tempo, sintetizadores e samplers prontos. |
-| Detecção de altura | **pitchy** (McLeod Pitch Method) num AudioWorklet | Monofônico, leve, bom para notas de guitarra. Polifonia fica fora do MVP. |
-| Estado | **Zustand** | Simples, sem cerimônia. |
-| Persistência | **IndexedDB via Dexie** | Progresso, histórico e gravações no próprio dispositivo; exportar/importar JSON para backup. |
-| Partitura/tab (fase 2) | **VexFlow** | Notação e tablatura quando necessário. |
-| Qualidade | **Biome** (lint + formatação), **Vitest** (unidade), **Playwright** (ponta a ponta) | Ferramentas rápidas e com pouca configuração. |
-| CI/CD | **GitHub Actions** + deploy no **GitHub Pages** | Gratuito e integrado ao repositório. |
+| Tema                    | Decisão                                                                             | Por quê                                                                                                                                                   |
+| ----------------------- | ----------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Plataforma              | **App web PWA, local-first** (sem servidor no MVP)                                  | Roda no PC e no celular ao lado do instrumento, instala sem loja, funciona offline, custo zero de hospedagem. [ADR 0001](adr/0001-app-web-local-first.md) |
+| Linguagem               | **TypeScript** em modo estrito                                                      | Tipagem forte para o modelo musical (nota, intervalo, acorde), menos bugs sutis.                                                                          |
+| UI                      | **React 19 + Vite**                                                                 | Ecossistema grande, fácil de achar ajuda; Vite dá build rápido e PWA por plugin. [ADR 0002](adr/0002-stack.md)                                            |
+| Teoria musical          | **tonal** (biblioteca) + **núcleo próprio** fino e 100% testado                     | Não reinventar nomes de acordes e escalas, mas manter as regras pedagógicas no nosso código. [ADR 0003](adr/0003-motor-musical-deterministico.md)         |
+| Áudio (síntese e bases) | **Tone.js** (Web Audio)                                                             | Agendamento preciso de tempo, sintetizadores e samplers prontos.                                                                                          |
+| Detecção de altura      | **pitchy** (McLeod Pitch Method) num AudioWorklet                                   | Monofônico, leve, bom para notas de guitarra. Polifonia fica fora do MVP.                                                                                 |
+| Estado                  | **Zustand**                                                                         | Simples, sem cerimônia.                                                                                                                                   |
+| Persistência            | **IndexedDB via Dexie**                                                             | Progresso, histórico e gravações no próprio dispositivo; exportar/importar JSON para backup.                                                              |
+| Partitura/tab (fase 2)  | **VexFlow**                                                                         | Notação e tablatura quando necessário.                                                                                                                    |
+| Qualidade               | **Biome** (lint + formatação), **Vitest** (unidade), **Playwright** (ponta a ponta) | Ferramentas rápidas e com pouca configuração.                                                                                                             |
+| CI/CD                   | **GitHub Actions** + deploy no **GitHub Pages**                                     | Gratuito e integrado ao repositório.                                                                                                                      |
 
 Versões estáveis consultadas no npm em 17/12/2026: vite 8.4, react 19.3, typescript 7.1, tone 15.1, tonal 6.19, pitchy 4.1, zustand 5.1, dexie 4.4, vexflow 5.12, vitest 5.1, @playwright/test 1.66, @biomejs/biome 2.6, vite-plugin-pwa 2.0. Fixar versões no `package.json` e atualizar com Dependabot.
 
@@ -154,19 +158,19 @@ Regras de dependência: `core` não depende de nada; `exercises` e `progress` de
 
 ### 4.2. Riscos técnicos e como reduzir
 
-| Risco | Mitigação |
-|---|---|
+| Risco                                                      | Mitigação                                                                                                                                                                         |
+| ---------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Detecção de altura erra com distorção, harmônicos ou ruído | Spike técnico na Fase 0 com a guitarra real do Lucas (limpa e com drive); tolerância de afinação configurável; calibração inicial; modo "responder por clique" sempre disponível. |
-| Latência de áudio no navegador (especialmente Windows) | Medir latência ida-e-volta na calibração e compensar na pontuação; recomendar interface de áudio/fone; janela de tempo tolerante nas missões. |
-| Pontuação de improviso injusta ou "robótica" | Critérios simples e explicáveis (nota-alvo, espaço, motivo), nunca um "nota de 0 a 10 do solo"; mostrar o porquê de cada ponto. |
-| Escopo crescer demais | MVP fechado na trilha 1–3; tudo o resto vai para o backlog com o rótulo `depois-do-mvp`. |
-| Licença do OMT2 | Ver §7. |
+| Latência de áudio no navegador (especialmente Windows)     | Medir latência ida-e-volta na calibração e compensar na pontuação; recomendar interface de áudio/fone; janela de tempo tolerante nas missões.                                     |
+| Pontuação de improviso injusta ou "robótica"               | Critérios simples e explicáveis (nota-alvo, espaço, motivo), nunca um "nota de 0 a 10 do solo"; mostrar o porquê de cada ponto.                                                   |
+| Escopo crescer demais                                      | MVP fechado na trilha 1–3; tudo o resto vai para o backlog com o rótulo `depois-do-mvp`.                                                                                          |
+| Licença do OMT2                                            | Ver §7.                                                                                                                                                                           |
 
 ---
 
 ## 5. Boas práticas de desenvolvimento adotadas
 
-1. **Versionamento:** Git com *trunk-based development*: `main` sempre funcionando, ramos curtos (`feat/…`, `fix/…`, `docs/…`), integrados por pull request mesmo trabalhando sozinho (o PR é o registro do porquê).
+1. **Versionamento:** Git com _trunk-based development_: `main` sempre funcionando, ramos curtos (`feat/…`, `fix/…`, `docs/…`), integrados por pull request mesmo trabalhando sozinho (o PR é o registro do porquê).
 2. **Commits convencionais** (`feat:`, `fix:`, `docs:`, `test:`, `refactor:`, `chore:`) para gerar o CHANGELOG automaticamente.
 3. **Versionamento semântico** (SemVer) com tags `v0.x.y` até o MVP e `v1.0.0` quando a trilha 1–3 estiver completa e validada.
 4. **Proteção do `main`:** CI verde obrigatório antes do merge.
@@ -178,7 +182,7 @@ Regras de dependência: `core` não depende de nada; `exercises` e `progress` de
 10. **Privacidade:** nenhum áudio sai do dispositivo. Sem telemetria no MVP.
 11. **Definição de pronto** de cada tarefa: código revisado, testes passando, acessível por teclado, documentado no CHANGELOG, funcionando no celular e no desktop.
 12. **Dependências:** Dependabot semanal, auditoria (`npm audit`) no CI.
-13. **Rastreamento:** GitHub Issues + Projects (quadro Kanban), marcos (*milestones*) por fase, rótulos por módulo (`modulo:braco`, `modulo:ouvido`, `modulo:jam`, `modulo:progresso`).
+13. **Rastreamento:** GitHub Issues + Projects (quadro Kanban), marcos (_milestones_) por fase, rótulos por módulo (`modulo:braco`, `modulo:ouvido`, `modulo:jam`, `modulo:progresso`).
 
 ---
 
@@ -243,14 +247,14 @@ Estimativas pensando em **~6 a 8 horas por semana** de dedicação. Cada fase te
 
 ## 8. Como medir se está funcionando
 
-| Pergunta | Métrica | Meta para o MVP |
-|---|---|---|
-| O Lucas está praticando? | Dias com sessão nas 3 semanas de teste | ≥ 12 de 21 dias |
-| A sessão cabe na rotina? | Duração média da sessão | 15–25 min |
-| Está aprendendo? | Acerto em exercícios de braço e ouvido, semana 1 vs semana 3 | +20 pontos percentuais |
-| Está improvisando melhor? | % de frases terminadas em nota do acorde nas missões | de linha de base para ≥ 70% |
-| É divertido? | Autoavaliação de 1 a 5 ao fim de cada semana + ouvir o diário | média ≥ 4 |
-| Serve para outras pessoas? | 2 a 5 testadores com o mesmo perfil completam 5 sessões | ≥ 60% completam |
+| Pergunta                   | Métrica                                                       | Meta para o MVP             |
+| -------------------------- | ------------------------------------------------------------- | --------------------------- |
+| O Lucas está praticando?   | Dias com sessão nas 3 semanas de teste                        | ≥ 12 de 21 dias             |
+| A sessão cabe na rotina?   | Duração média da sessão                                       | 15–25 min                   |
+| Está aprendendo?           | Acerto em exercícios de braço e ouvido, semana 1 vs semana 3  | +20 pontos percentuais      |
+| Está improvisando melhor?  | % de frases terminadas em nota do acorde nas missões          | de linha de base para ≥ 70% |
+| É divertido?               | Autoavaliação de 1 a 5 ao fim de cada semana + ouvir o diário | média ≥ 4                   |
+| Serve para outras pessoas? | 2 a 5 testadores com o mesmo perfil completam 5 sessões       | ≥ 60% completam             |
 
 Todas as métricas são calculadas localmente a partir do histórico; nada é enviado para fora.
 
@@ -258,6 +262,6 @@ Todas as métricas são calculadas localmente a partir do histórico; nada é en
 
 ## 9. Próximos passos imediatos
 
-1. Criar os *milestones* (Fase 0 a 4) e as issues da Fase 0 no GitHub a partir deste plano.
+1. Criar os _milestones_ (Fase 0 a 4) e as issues da Fase 0 no GitHub a partir deste plano.
 2. Executar os dois spikes da Fase 0 com a guitarra real (limpa e com drive) e registrar o resultado num ADR.
 3. Revisar este plano depois dos spikes: se a detecção de altura não for confiável, a jam passa a usar autoavaliação e gravação, e o microfone vira recurso opcional.
