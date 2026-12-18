@@ -19,6 +19,7 @@
     "e2e": "playwright test"
   },
   "dependencies": {
+    "dexie": "4.4.7",
     "pitchy": "4.1.0",
     "react": "19.3.1",
     "react-dom": "19.3.1",
@@ -37,6 +38,7 @@
     "@types/react-dom": "19.3.0",
     "@vitejs/plugin-react": "6.3.1",
     "@vitest/coverage-v8": "5.1.2",
+    "fake-indexeddb": "6.2.9",
     "jsdom": "31.3.0",
     "typescript": "7.1.2",
     "vite": "8.4.4",
