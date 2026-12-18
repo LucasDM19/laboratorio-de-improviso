@@ -22,4 +22,14 @@ describe('App', () => {
     expect(screen.getByRole('button', { name: 'Ligar microfone' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Começar teste' })).toBeDisabled();
   });
+
+  it('abre a base de blues pela rota e mostra os 12 compassos em Lá', () => {
+    window.location.hash = '#/base';
+    render(<App />);
+    expect(screen.getByRole('heading', { level: 1, name: 'Base de blues' })).toBeInTheDocument();
+    const grade = screen.getByRole('list', { name: 'Progressão de 12 compassos' });
+    expect(grade.querySelectorAll('li')).toHaveLength(12);
+    expect(grade).toHaveTextContent('A7');
+    expect(screen.getByRole('button', { name: 'Tocar' })).toBeInTheDocument();
+  });
 });

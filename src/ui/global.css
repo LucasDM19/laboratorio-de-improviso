@@ -139,3 +139,30 @@ a:focus-visible {
 .no-caminho {
   opacity: 0.8;
 }
+.grade-blues {
+  list-style: none;
+  padding: 0;
+  margin: 1.5rem 0 0.5rem;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0.4rem;
+}
+.grade-blues li {
+  border: 1px solid color-mix(in srgb, currentColor 30%, transparent);
+  border-radius: 0.4rem;
+  padding: 0.6rem 0.5rem;
+  display: flex;
+  flex-direction: column;
+}
+.grade-blues li.atual {
+  border: 3px solid #2563eb;
+  background: color-mix(in srgb, #2563eb 15%, transparent);
+}
+.grade-numero {
+  font-size: 0.75rem;
+  opacity: 0.7;
+}
+.grade-cifra {
+  font-size: 1.4rem;
+  font-weight: 700;
+}

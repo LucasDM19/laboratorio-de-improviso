@@ -1,11 +1,18 @@
 import { useEffect, useState } from 'react';
 import { intervalBetween } from '../core';
+import { BaseBluesPagina } from './BaseBluesPagina';
 import { TesteMicrofone } from './TesteMicrofone';
 
-type Rota = 'inicio' | 'teste-microfone';
+const ROTAS = {
+  inicio: { hash: '#/', titulo: 'Início' },
+  'teste-microfone': { hash: '#/teste-microfone', titulo: 'Teste do microfone' },
+  base: { hash: '#/base', titulo: 'Base de blues' },
+} as const;
+type Rota = keyof typeof ROTAS;
 
 function rotaAtual(): Rota {
-  return window.location.hash === '#/teste-microfone' ? 'teste-microfone' : 'inicio';
+  const achada = (Object.keys(ROTAS) as Rota[]).find((r) => ROTAS[r].hash === window.location.hash);
+  return achada ?? 'inicio';
 }
 
 function Inicio() {
@@ -17,9 +24,14 @@ function Inicio() {
         Em construção. Exemplo do núcleo musical: de Lá para Dó sustenido há uma{' '}
         <strong data-testid="intervalo-exemplo">{exemplo.nomePt}</strong>.
       </p>
-      <p>
-        <a href="#/teste-microfone">Fazer o teste do microfone com a guitarra</a>
-      </p>
+      <ul>
+        <li>
+          <a href="#/teste-microfone">Fazer o teste do microfone com a guitarra</a>
+        </li>
+        <li>
+          <a href="#/base">Tocar junto com uma base de blues</a>
+        </li>
+      </ul>
     </>
   );
 }
@@ -35,14 +47,21 @@ export function App() {
   return (
     <>
       <nav aria-label="Principal">
-        <a href="#/" aria-current={rota === 'inicio' ? 'page' : undefined}>
-          Início
-        </a>
-        <a href="#/teste-microfone" aria-current={rota === 'teste-microfone' ? 'page' : undefined}>
-          Teste do microfone
-        </a>
+        {(Object.keys(ROTAS) as Rota[]).map((r) => (
+          <a key={r} href={ROTAS[r].hash} aria-current={rota === r ? 'page' : undefined}>
+            {ROTAS[r].titulo}
+          </a>
+        ))}
       </nav>
-      <main>{rota === 'teste-microfone' ? <TesteMicrofone /> : <Inicio />}</main>
+      <main>
+        {rota === 'teste-microfone' ? (
+          <TesteMicrofone />
+        ) : rota === 'base' ? (
+          <BaseBluesPagina />
+        ) : (
+          <Inicio />
+        )}
+      </main>
     </>
   );
 }

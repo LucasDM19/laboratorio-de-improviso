@@ -12,3 +12,4 @@ export {
   nomeDoMidi,
   solfejoDaClasse,
 } from './pitch';
+export { blues12, type CompassoHarmonico, type Grau, type OpcoesBlues } from './progressao';
