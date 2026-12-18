@@ -4,6 +4,10 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/); 
 
 ## [Não lançado]
 
+### Alterado
+
+- Base de blues com som de verdade: bateria (chimbal, caixa com nota fantasma, bumbo) e piano gravados da Versilian Community Sample Library (CC0) no lugar dos sons sintetizados, com pequenas variações de tempo e intensidade, ambiência de sala e aviso de "Carregando sons…" (cerca de 400 KB, baixados só ao tocar).
+
 ### Adicionado
 
 - Página "Explorar o braço" (#16): braço interativo de 0 a 17 casas com as notas de qualquer escala ou acorde em 12 tônicas, rótulos de grau, nota ou nenhum, regiões prontas (aberta, posição V, VII...), som da nota ao clicar, navegação completa pelo teclado com nome acessível em cada casa e link para a seção do Open Music Theory que explica o conjunto.
