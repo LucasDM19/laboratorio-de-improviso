@@ -13,6 +13,8 @@ export interface Quadro {
   clareza: number;
   /** Volume RMS do quadro, 0–1. */
   rms: number;
+  /** Volume RMS de cada canal da entrada, antes dos filtros (diagnóstico). */
+  rmsCanais?: readonly number[];
 }
 
 export interface ConfigEstabilizador {

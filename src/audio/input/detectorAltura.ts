@@ -1,5 +1,6 @@
 import { PitchDetector } from 'pitchy';
 import type { Quadro } from './estabilizador';
+import { type Canal, CORTE_PASSA_ALTAS_HZ, frequenciasDoZumbido, qDoNotch, rms } from './filtros';
 
 /**
  * Captura o microfone e entrega um Quadro por frame de animação.
@@ -16,6 +17,17 @@ export interface Detector {
   readonly entrada: Entrada | null;
   readonly taxaAmostragem: number;
   readonly latenciaBaseMs: number;
+  /** Quantos canais a entrada entrega (interfaces costumam ter 2). */
+  readonly canais: number;
+  definirCanal(canal: Canal): void;
+  definirFiltroZumbido(ativo: boolean): void;
+}
+
+export interface OpcoesDetector {
+  idEntrada?: string | undefined;
+  canal?: Canal;
+  filtrarZumbido?: boolean;
+  rede?: 50 | 60;
 }
 
 export interface Entrada {
@@ -36,11 +48,13 @@ export async function listarEntradas(): Promise<Entrada[]> {
 
 export async function iniciarDetector(
   aoQuadro: (q: Quadro) => void,
-  idEntrada?: string,
+  { idEntrada, canal = 'mistura', filtrarZumbido = true, rede = 60 }: OpcoesDetector = {},
 ): Promise<Detector> {
   const stream = await navigator.mediaDevices.getUserMedia({
     audio: {
       ...(idEntrada ? { deviceId: { exact: idEntrada } } : {}),
+      // Pede os dois canais: em interfaces, a guitarra pode estar só na entrada 1 ou só na 2.
+      channelCount: { ideal: 2 },
       // Processamentos de voz atrapalham a leitura de instrumento.
       echoCancellation: false,
       noiseSuppression: false,
@@ -48,11 +62,69 @@ export async function iniciarDetector(
     },
   });
   const trilha = stream.getAudioTracks()[0];
+  const canais = trilha?.getSettings().channelCount ?? 1;
   const ctx = new AudioContext({ latencyHint: 'interactive' });
   const fonte = ctx.createMediaStreamSource(stream);
+
+  // Medidores por canal, antes dos filtros, para o diagnóstico.
+  const divisor = ctx.createChannelSplitter(2);
+  fonte.connect(divisor);
+  const medidores = [0, 1].map((i) => {
+    const a = ctx.createAnalyser();
+    a.fftSize = 1024;
+    divisor.connect(a, i);
+    return a;
+  });
+  const bufferMedidor = new Float32Array(1024);
+
+  // Seleção de canal: um ganho por caminho; só o canal escolhido fica com ganho 1.
+  const somador = ctx.createGain();
+  somador.channelCount = 1;
+  somador.channelCountMode = 'explicit';
+  somador.channelInterpretation = 'speakers'; // mistura estéreo → mono pela média
+  const caminhos: Record<Canal, GainNode> = {
+    mistura: ctx.createGain(),
+    esquerdo: ctx.createGain(),
+    direito: ctx.createGain(),
+  };
+  fonte.connect(caminhos.mistura);
+  divisor.connect(caminhos.esquerdo, 0);
+  divisor.connect(caminhos.direito, 1);
+  for (const g of Object.values(caminhos)) g.connect(somador);
+
+  // Filtros de zumbido (passa-altas + notches), com desvio quando desligados.
+  const passaAltas = ctx.createBiquadFilter();
+  passaAltas.type = 'highpass';
+  passaAltas.frequency.value = CORTE_PASSA_ALTAS_HZ;
+  let ultimo: AudioNode = passaAltas;
+  for (const f of frequenciasDoZumbido(rede)) {
+    const notch = ctx.createBiquadFilter();
+    notch.type = 'notch';
+    notch.frequency.value = f;
+    notch.Q.value = qDoNotch(f);
+    ultimo.connect(notch);
+    ultimo = notch;
+  }
+  const comFiltro = ctx.createGain();
+  const semFiltro = ctx.createGain();
+  somador.connect(passaAltas);
+  ultimo.connect(comFiltro);
+  somador.connect(semFiltro);
+
   const analisador = ctx.createAnalyser();
   analisador.fftSize = TAMANHO_JANELA;
-  fonte.connect(analisador);
+  comFiltro.connect(analisador);
+  semFiltro.connect(analisador);
+
+  const definirCanal = (c: Canal) => {
+    for (const [nome, g] of Object.entries(caminhos)) g.gain.value = nome === c ? 1 : 0;
+  };
+  const definirFiltroZumbido = (ativo: boolean) => {
+    comFiltro.gain.value = ativo ? 1 : 0;
+    semFiltro.gain.value = ativo ? 0 : 1;
+  };
+  definirCanal(canal);
+  definirFiltroZumbido(filtrarZumbido);
 
   const detector = PitchDetector.forFloat32Array(TAMANHO_JANELA);
   detector.minVolumeDecibels = -50;
@@ -61,11 +133,12 @@ export async function iniciarDetector(
 
   const ciclo = () => {
     analisador.getFloatTimeDomainData(buffer);
-    let soma = 0;
-    for (const v of buffer) soma += v * v;
-    const rms = Math.sqrt(soma / buffer.length);
+    const rmsCanais = medidores.map((m) => {
+      m.getFloatTimeDomainData(bufferMedidor);
+      return rms(bufferMedidor);
+    });
     const [frequencia, clareza] = detector.findPitch(buffer, ctx.sampleRate);
-    aoQuadro({ t: performance.now(), frequencia, clareza, rms });
+    aoQuadro({ t: performance.now(), frequencia, clareza, rms: rms(buffer), rmsCanais });
     quadroId = requestAnimationFrame(ciclo);
   };
   quadroId = requestAnimationFrame(ciclo);
@@ -74,11 +147,14 @@ export async function iniciarDetector(
   return {
     entrada: trilha ? { id: config?.deviceId ?? '', nome: trilha.label } : null,
     taxaAmostragem: ctx.sampleRate,
+    canais,
     // Metade da janela de análise + latência de entrada informada pelo navegador.
     latenciaBaseMs: (TAMANHO_JANELA / 2 / ctx.sampleRate) * 1000 + (ctx.baseLatency ?? 0) * 1000,
+    definirCanal,
+    definirFiltroZumbido,
     parar() {
       cancelAnimationFrame(quadroId);
-      for (const trilha of stream.getTracks()) trilha.stop();
+      for (const t of stream.getTracks()) t.stop();
       void ctx.close();
     },
   };
