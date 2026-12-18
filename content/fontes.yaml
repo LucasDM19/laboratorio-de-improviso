@@ -1,0 +1,175 @@
+# Mapeamento da trilha de improviso para o Open Music Theory, Version 2 (OMT2).
+#
+# - Obra: Open Music Theory, Version 2 — Mark Gotham, Kyle Gullings, Chelsey Hamm, Bryn Hughes,
+#   Brian Jarvis, Megan Lavengood e John Peterson. https://viva.pressbooks.pub/openmusictheory/
+# - Licença: CC BY-SA 4.0, exceto onde indicado em cada página (gravações, partituras e imagens de
+#   terceiros podem ter licença própria).
+# - Política do app: apenas LINKAR para o livro (reuso: link). Nenhum texto, imagem ou áudio é
+#   copiado. Se um dia um trecho for adaptado, mudar para "adaptado" e registrar a atribuição e
+#   as modificações no próprio item.
+#
+# Campos:
+#   url      — página oficial no VIVA/Pressbooks quando o endereço foi conferido; senão o espelho.
+#   espelho  — mesma seção no espelho oficial do LibreTexts (numeração estável de seções).
+# Endereços conferidos em 18/12/2026.
+#
+# Validado no CI por src/content/fontes.test.ts.
+
+obra:
+  titulo: Open Music Theory, Version 2
+  url: https://viva.pressbooks.pub/openmusictheory/
+  licenca: CC BY-SA 4.0
+  licenca_url: https://creativecommons.org/licenses/by-sa/4.0/
+  autores:
+    [
+      Mark Gotham,
+      Kyle Gullings,
+      Chelsey Hamm,
+      Bryn Hughes,
+      Brian Jarvis,
+      Megan Lavengood,
+      John Peterson,
+    ]
+
+secoes:
+  intervalos:
+    titulo: Intervals
+    parte: Fundamentals
+    url: https://human.libretexts.org/Bookshelves/Music/Music_Theory/Open_Music_Theory_2e_(Gotham_et_al.)/01%3A_Fundamentals/1.15%3A_Intervals
+    espelho: https://human.libretexts.org/Bookshelves/Music/Music_Theory/Open_Music_Theory_2e_(Gotham_et_al.)/01%3A_Fundamentals/1.15%3A_Intervals
+  escalas-maiores:
+    titulo: Major Scales, Scale Degrees, and Key Signatures
+    parte: Fundamentals
+    url: https://human.libretexts.org/Bookshelves/Music/Music_Theory/Open_Music_Theory_2e_(Gotham_et_al.)/01%3A_Fundamentals/1.12%3A_Major_Scales_Scale_Degrees_and_Key_Signatures
+    espelho: https://human.libretexts.org/Bookshelves/Music/Music_Theory/Open_Music_Theory_2e_(Gotham_et_al.)/01%3A_Fundamentals/1.12%3A_Major_Scales_Scale_Degrees_and_Key_Signatures
+  escalas-menores:
+    titulo: Minor Scales, Scale Degrees, and Key Signatures
+    parte: Fundamentals
+    url: https://human.libretexts.org/Bookshelves/Music/Music_Theory/Open_Music_Theory_2e_(Gotham_et_al.)/01%3A_Fundamentals/1.13%3A_Minor_Scales_Scale_Degrees_and_Key_Signatures
+    espelho: https://human.libretexts.org/Bookshelves/Music/Music_Theory/Open_Music_Theory_2e_(Gotham_et_al.)/01%3A_Fundamentals/1.13%3A_Minor_Scales_Scale_Degrees_and_Key_Signatures
+  modos:
+    titulo: Introduction to Diatonic Modes and the Chromatic "Scale"
+    parte: Fundamentals
+    url: https://human.libretexts.org/Bookshelves/Music/Music_Theory/Open_Music_Theory_2e_(Gotham_et_al.)/01%3A_Fundamentals/1.14%3A_Introduction_to_Diatonic_Modes_and_the_Chromatic_%E2%80%9CScale%E2%80%9D
+    espelho: https://human.libretexts.org/Bookshelves/Music/Music_Theory/Open_Music_Theory_2e_(Gotham_et_al.)/01%3A_Fundamentals/1.14%3A_Introduction_to_Diatonic_Modes_and_the_Chromatic_%E2%80%9CScale%E2%80%9D
+  triades:
+    titulo: Triads
+    parte: Fundamentals
+    url: https://viva.pressbooks.pub/openmusictheory/chapter/triads/
+    espelho: https://human.libretexts.org/Bookshelves/Music/Music_Theory/Open_Music_Theory_2e_(Gotham_et_al.)/01%3A_Fundamentals/1.16%3A_Triads
+  tetrades:
+    titulo: Seventh Chords
+    parte: Fundamentals
+    url: https://human.libretexts.org/Bookshelves/Music/Music_Theory/Open_Music_Theory_2e_(Gotham_et_al.)/01%3A_Fundamentals/1.17%3A_Seventh_Chords
+    espelho: https://human.libretexts.org/Bookshelves/Music/Music_Theory/Open_Music_Theory_2e_(Gotham_et_al.)/01%3A_Fundamentals/1.17%3A_Seventh_Chords
+  cifras:
+    titulo: Chord Symbols
+    parte: Jazz
+    url: https://human.libretexts.org/Bookshelves/Music/Music_Theory/Open_Music_Theory_2e_(Gotham_et_al.)/06%3A_Jazz/6.02%3A_Chord_Symbols
+    espelho: https://human.libretexts.org/Bookshelves/Music/Music_Theory/Open_Music_Theory_2e_(Gotham_et_al.)/06%3A_Jazz/6.02%3A_Chord_Symbols
+  swing:
+    titulo: Swing Rhythms
+    parte: Jazz
+    url: https://human.libretexts.org/Bookshelves/Music/Music_Theory/Open_Music_Theory_2e_(Gotham_et_al.)/06%3A_Jazz/6.01%3A_Swing_Rhythms
+    espelho: https://human.libretexts.org/Bookshelves/Music/Music_Theory/Open_Music_Theory_2e_(Gotham_et_al.)/06%3A_Jazz/6.01%3A_Swing_Rhythms
+  voicings-jazz:
+    titulo: Jazz Voicings
+    parte: Jazz
+    url: https://viva.pressbooks.pub/openmusictheory/chapter/jazz-voicings/
+    espelho: https://human.libretexts.org/Bookshelves/Music/Music_Theory/Open_Music_Theory_2e_(Gotham_et_al.)/06%3A_Jazz/6.03%3A_Jazz_Voicings
+  ii-v-i:
+    titulo: ii–V–I
+    parte: Jazz
+    url: https://human.libretexts.org/Bookshelves/Music/Music_Theory/Open_Music_Theory_2e_(Gotham_et_al.)/06%3A_Jazz/6.04%3A_iiVI
+    espelho: https://human.libretexts.org/Bookshelves/Music/Music_Theory/Open_Music_Theory_2e_(Gotham_et_al.)/06%3A_Jazz/6.04%3A_iiVI
+  acordes-de-embelezamento:
+    titulo: Embellishing Chords
+    parte: Jazz
+    url: https://viva.pressbooks.pub/openmusictheory/chapter/jazz-embellishing-chords/
+    espelho: https://human.libretexts.org/Bookshelves/Music/Music_Theory/Open_Music_Theory_2e_(Gotham_et_al.)/06%3A_Jazz/6.05%3A_Embellishing_Chords
+  acorde-escala:
+    titulo: Chord-Scale Theory
+    parte: Jazz
+    url: https://viva.pressbooks.pub/openmusictheory/chapter/chord-scale-theory/
+    espelho: https://human.libretexts.org/Bookshelves/Music/Music_Theory/Open_Music_Theory_2e_(Gotham_et_al.)/06%3A_Jazz/6.07%3A_Chord-Scale_Theory
+  harmonia-blues:
+    titulo: Blues Harmony
+    parte: Jazz
+    url: https://viva.pressbooks.pub/openmusictheory/chapter/blues-harmony/
+    espelho: https://human.libretexts.org/Bookshelves/Music/Music_Theory/Open_Music_Theory_2e_(Gotham_et_al.)/06%3A_Jazz/6.08%3A_Blues_Harmony
+  melodia-blues:
+    titulo: Blues Melodies and the Blues Scale
+    parte: Jazz
+    url: https://human.libretexts.org/Bookshelves/Music/Music_Theory/Open_Music_Theory_2e_(Gotham_et_al.)/06%3A_Jazz/6.09%3A_Blues_Melodies_and_the_Blues_Scale
+    espelho: https://human.libretexts.org/Bookshelves/Music/Music_Theory/Open_Music_Theory_2e_(Gotham_et_al.)/06%3A_Jazz/6.09%3A_Blues_Melodies_and_the_Blues_Scale
+  esquemas-blues:
+    titulo: Blues-Based Schemas
+    parte: Popular Music
+    url: https://human.libretexts.org/Bookshelves/Music/Music_Theory/Open_Music_Theory_2e_(Gotham_et_al.)/07%3A_Popular_Music/7.08%3A_Blues-Based_Schemas
+    espelho: https://human.libretexts.org/Bookshelves/Music/Music_Theory/Open_Music_Theory_2e_(Gotham_et_al.)/07%3A_Popular_Music/7.08%3A_Blues-Based_Schemas
+  harmonia-pentatonica:
+    titulo: Pentatonic Harmony
+    parte: Popular Music
+    url: https://viva.pressbooks.pub/openmusictheory/chapter/pentatonic-harmony/
+    espelho: https://human.libretexts.org/Bookshelves/Music/Music_Theory/Open_Music_Theory_2e_(Gotham_et_al.)/07%3A_Popular_Music/7.13%3A_Pentatonic_Harmony
+  esquemas-modais:
+    titulo: Modal Schemas
+    parte: Popular Music
+    url: https://human.libretexts.org/Bookshelves/Music/Music_Theory/Open_Music_Theory_2e_(Gotham_et_al.)/07%3A_Popular_Music/7.12%3A_Modal_Schemas
+    espelho: https://human.libretexts.org/Bookshelves/Music/Music_Theory/Open_Music_Theory_2e_(Gotham_et_al.)/07%3A_Popular_Music/7.12%3A_Modal_Schemas
+  melodia-e-fraseado:
+    titulo: Melody and Phrasing
+    parte: Popular Music
+    url: https://human.libretexts.org/Bookshelves/Music/Music_Theory/Open_Music_Theory_2e_(Gotham_et_al.)/07%3A_Popular_Music/7.03%3A_Melody_and_Phrasing
+    espelho: https://human.libretexts.org/Bookshelves/Music/Music_Theory/Open_Music_Theory_2e_(Gotham_et_al.)/07%3A_Popular_Music/7.03%3A_Melody_and_Phrasing
+  ritmo-pop:
+    titulo: Rhythm and Meter in Pop Music
+    parte: Popular Music
+    url: https://human.libretexts.org/Bookshelves/Music/Music_Theory/Open_Music_Theory_2e_(Gotham_et_al.)/07%3A_Popular_Music/7.01%3A_Rhythm_and_Meter_in_Pop_Music
+    espelho: https://human.libretexts.org/Bookshelves/Music/Music_Theory/Open_Music_Theory_2e_(Gotham_et_al.)/07%3A_Popular_Music/7.01%3A_Rhythm_and_Meter_in_Pop_Music
+  levadas:
+    titulo: Drumbeats
+    parte: Popular Music
+    url: https://human.libretexts.org/Bookshelves/Music/Music_Theory/Open_Music_Theory_2e_(Gotham_et_al.)/07%3A_Popular_Music/7.02%3A_Drumbeats
+    espelho: https://human.libretexts.org/Bookshelves/Music/Music_Theory/Open_Music_Theory_2e_(Gotham_et_al.)/07%3A_Popular_Music/7.02%3A_Drumbeats
+  dissonancia-metrica:
+    titulo: Metrical Dissonance
+    parte: Rhythm and Meter
+    url: https://human.libretexts.org/Bookshelves/Music/Music_Theory/Open_Music_Theory_2e_(Gotham_et_al.)/11%3A_Rhythm_and_Meter/11.06%3A_Metrical_Dissonance
+    espelho: https://human.libretexts.org/Bookshelves/Music/Music_Theory/Open_Music_Theory_2e_(Gotham_et_al.)/11%3A_Rhythm_and_Meter/11.06%3A_Metrical_Dissonance
+
+# Níveis da trilha (plano, seção 3.3). "secoes" aponta para as chaves acima, na ordem sugerida
+# de leitura. Os níveis 1–3 formam o MVP.
+niveis:
+  - nivel: 1
+    tema: Pentatônica e blues de 12 compassos
+    mvp: true
+    secoes: [harmonia-pentatonica, esquemas-blues, harmonia-blues, melodia-blues, swing]
+  - nivel: 2
+    tema: Notas do acorde (arpejos de tríades) sobre I–IV–V
+    mvp: true
+    secoes: [intervalos, triades, harmonia-blues]
+  - nivel: 3
+    tema: Escala maior e campo harmônico; tocar "dentro" de cada acorde
+    mvp: true
+    secoes: [escalas-maiores, triades, cifras]
+  - nivel: 4
+    tema: Tétrades e ii–V–I
+    mvp: false
+    secoes: [tetrades, cifras, ii-v-i, voicings-jazz]
+  - nivel: 5
+    tema: Notas-guia (3ªs e 7ªs) e resolução
+    mvp: false
+    secoes: [voicings-jazz, ii-v-i, acordes-de-embelezamento]
+  - nivel: 6
+    tema: Modos e escolha de escala por acorde
+    mvp: false
+    secoes: [modos, acorde-escala, esquemas-modais]
+  - nivel: 7
+    tema: "Ritmo e fraseado: síncope, deslocamento, motivo"
+    mvp: false
+    secoes: [ritmo-pop, levadas, melodia-e-fraseado, dissonancia-metrica, swing]
+  - nivel: 8
+    tema: Menor harmônica/melódica sobre V7 em tom menor
+    mvp: false
+    secoes: [escalas-menores, acorde-escala]
