@@ -4,6 +4,19 @@ import { chromium, expect, test } from '@playwright/test';
 
 const aqui = path.dirname(fileURLToPath(import.meta.url));
 const audioLa2 = path.join(aqui, 'fixtures', 'la2-110hz.wav');
+const audioLa2Zumbido = path.join(aqui, 'fixtures', 'la2-com-zumbido-60hz.wav');
+
+async function abrirComMicrofoneFalso(arquivo: string, channel?: string) {
+  return chromium.launch({
+    ...(channel ? { channel } : {}),
+    args: [
+      '--use-fake-ui-for-media-stream',
+      '--use-fake-device-for-media-stream',
+      `--use-file-for-fake-audio-capture=${arquivo}`,
+      '--autoplay-policy=no-user-gesture-required',
+    ],
+  });
+}
 
 test('página do teste do microfone abre pelo menu', async ({ page }) => {
   await page.goto('/');
@@ -42,6 +55,27 @@ test('reconhece um Lá2 vindo de um microfone simulado', async ({ baseURL, brows
         .getByText('Ouvi no caminho: A2')
         .or(page.getByRole('heading', { name: 'Placar parcial' })),
     ).toBeVisible({ timeout: 10_000 });
+  } finally {
+    await navegador.close();
+  }
+});
+
+test('com zumbido de 60 Hz, o filtro deixa reconhecer o Lá2', async ({
+  baseURL,
+  browserName,
+}, info) => {
+  test.skip(
+    browserName !== 'chromium' || info.project.name !== 'chromium',
+    'só no Chromium desktop',
+  );
+  const navegador = await abrirComMicrofoneFalso(audioLa2Zumbido, info.project.use.channel);
+  try {
+    const page = await navegador.newPage();
+    await page.goto(`${baseURL}/#/teste-microfone`);
+    await page.getByRole('button', { name: 'Ligar microfone' }).click();
+    await expect(page.getByRole('checkbox', { name: /Filtrar zumbido/ })).toBeChecked();
+    await expect(page.getByTestId('nota-atual')).toHaveText('Lá (A2)', { timeout: 10_000 });
+    await expect(page.getByRole('combobox', { name: 'Canal' })).toBeVisible();
   } finally {
     await navegador.close();
   }

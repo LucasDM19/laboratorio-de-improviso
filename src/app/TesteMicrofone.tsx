@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   type Detector,
   type Entrada,
@@ -6,6 +6,7 @@ import {
   listarEntradas,
 } from '../audio/input/detectorAltura';
 import { CONFIG_PADRAO, Estabilizador, type Quadro } from '../audio/input/estabilizador';
+import type { Canal } from '../audio/input/filtros';
 import { frequenciaParaNota, type NotaDetectada, nomeDoMidi, solfejoDaClasse } from '../core';
 import {
   calcularPlacar,
@@ -32,6 +33,7 @@ interface Leitura {
   nota: NotaDetectada | null;
   frequencia: number;
   clareza: number;
+  rmsCanais: readonly number[];
   rms: number;
 }
 
@@ -48,6 +50,9 @@ export function TesteMicrofone() {
   const [entradas, setEntradas] = useState<Entrada[]>([]);
   const [idEntrada, setIdEntrada] = useState<string>('');
   const [nomeEntrada, setNomeEntrada] = useState<string>('');
+  const [canal, setCanal] = useState<Canal>('mistura');
+  const [filtrarZumbido, setFiltrarZumbido] = useState(true);
+  const [canais, setCanais] = useState(1);
 
   const [quantidade, setQuantidade] = useState(30);
   const [timbre, setTimbre] = useState<Timbre>('violao');
@@ -115,7 +120,13 @@ export function TesteMicrofone() {
           const midi = estabRef.current.midiAtual;
           nota = midi === null ? null : { ...frequenciaParaNota(q.frequencia), midi };
         }
-        setLeitura({ nota, frequencia: q.frequencia, clareza: q.clareza, rms: q.rms });
+        setLeitura({
+          nota,
+          frequencia: q.frequencia,
+          clareza: q.clareza,
+          rms: q.rms,
+          rmsCanais: q.rmsCanais ?? [],
+        });
       }
     },
     [registrar, alvos],
@@ -125,8 +136,13 @@ export function TesteMicrofone() {
     setErro(null);
     detectorRef.current?.parar();
     try {
-      const d = await iniciarDetector((q) => aoQuadroRef.current(q), id || undefined);
+      const d = await iniciarDetector((q) => aoQuadroRef.current(q), {
+        idEntrada: id || undefined,
+        canal,
+        filtrarZumbido,
+      });
       detectorRef.current = d;
+      setCanais(d.canais);
       setInfo({ taxa: d.taxaAmostragem, latenciaBase: d.latenciaBaseMs });
       setIdEntrada(d.entrada?.id ?? id);
       setNomeEntrada(d.entrada?.nome ?? '');
@@ -163,6 +179,16 @@ export function TesteMicrofone() {
     return () => md.removeEventListener('devicechange', atualizar);
   }, []);
 
+  function trocarCanal(c: Canal) {
+    setCanal(c);
+    detectorRef.current?.definirCanal(c);
+  }
+
+  function trocarFiltro(ativo: boolean) {
+    setFiltrarZumbido(ativo);
+    detectorRef.current?.definirFiltroZumbido(ativo);
+  }
+
   function trocarEntrada(id: string) {
     setIdEntrada(id);
     if (ligado) void ligar(id);
@@ -190,6 +216,9 @@ export function TesteMicrofone() {
     data: new Date().toISOString(),
     timbre: ROTULO_TIMBRE[timbre],
     entrada: nomeEntrada,
+    canais,
+    canal,
+    filtroZumbido: filtrarZumbido,
     seed,
     navegador: navigator.userAgent,
     taxaAmostragem: info?.taxa,
@@ -252,6 +281,26 @@ export function TesteMicrofone() {
             </label>
           </p>
         )}
+        {ligado && (
+          <div className="controles">
+            <label>
+              Canal{' '}
+              <select value={canal} onChange={(e) => trocarCanal(e.target.value as Canal)}>
+                <option value="mistura">Mistura (1 + 2)</option>
+                <option value="esquerdo">Entrada 1 (esquerdo)</option>
+                <option value="direito">Entrada 2 (direito)</option>
+              </select>
+            </label>
+            <label>
+              <input
+                type="checkbox"
+                checked={filtrarZumbido}
+                onChange={(e) => trocarFiltro(e.target.checked)}
+              />{' '}
+              Filtrar zumbido da rede (60 Hz)
+            </label>
+          </div>
+        )}
         {erro && (
           <p role="alert" className="erro">
             {erro}
@@ -270,10 +319,26 @@ export function TesteMicrofone() {
               </dd>
               <dt>Clareza</dt>
               <dd>{leitura ? leitura.clareza.toFixed(2) : '—'}</dd>
-              <dt>Volume</dt>
+              <dt>Volume analisado</dt>
               <dd>
                 <progress max={0.3} value={Math.min(leitura?.rms ?? 0, 0.3)} aria-label="Volume" />
               </dd>
+              {[0, 1].map((i) => (
+                <Fragment key={i}>
+                  <dt>Entrada {i + 1}</dt>
+                  <dd>
+                    {i < canais ? (
+                      <progress
+                        max={0.3}
+                        value={Math.min(leitura?.rmsCanais[i] ?? 0, 0.3)}
+                        aria-label={`Volume da entrada ${i + 1}`}
+                      />
+                    ) : (
+                      'não disponível (entrada mono)'
+                    )}
+                  </dd>
+                </Fragment>
+              ))}
             </dl>
           </div>
         )}
