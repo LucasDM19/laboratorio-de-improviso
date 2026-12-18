@@ -1,8 +1,23 @@
 export {
+  acorde,
+  type Conjunto,
+  escala,
+  grauDoIntervalo,
+  TIPOS_ACORDE,
+  TIPOS_ESCALA,
+  type TipoAcorde,
+  type TipoEscala,
+} from './conjuntos';
+export {
   AFINACAO_PADRAO,
   midiNaPosicao,
   nomeNaPosicao,
+  type PosicaoComGrau,
+  type PosicaoComNota,
   type PosicaoNoBraco,
+  posicoesDaClasse,
+  posicoesDoConjunto,
+  type Regiao,
 } from './fretboard';
 export { type IntervaloInfo, intervalBetween } from './intervals';
 export {
