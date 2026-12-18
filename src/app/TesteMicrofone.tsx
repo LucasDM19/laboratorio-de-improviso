@@ -13,9 +13,10 @@ import {
   TENTATIVAS_MINIMAS,
   type Tentativa,
 } from '../exercises/testeAltura';
+import { BracoMini } from '../ui/BracoMini';
 import { MedidorCents } from '../ui/MedidorCents';
 
-const TEMPO_LIMITE_MS = 6000;
+const TEMPO_LIMITE_MS = 15000;
 const PAUSA_ENTRE_ALVOS_MS = 700;
 
 type Timbre = 'violao' | 'limpo' | 'drive' | 'interface-limpo' | 'interface-drive';
@@ -54,25 +55,30 @@ export function TesteMicrofone() {
   const [indice, setIndice] = useState<number | null>(null);
   const [tentativas, setTentativas] = useState<Tentativa[]>([]);
   const [copiado, setCopiado] = useState(false);
+  const [caminho, setCaminho] = useState<number[]>([]);
 
   const detectorRef = useRef<Detector | null>(null);
   const estabRef = useRef(new Estabilizador());
   const aguardandoDesde = useRef<number>(0);
   const indiceRef = useRef<number | null>(null);
   const ultimaUi = useRef(0);
+  const caminhoRef = useRef<number[]>([]);
 
   const alvos = useMemo(() => gerarAlvos(seed, quantidade), [seed, quantidade]);
   const placar = useMemo(() => calcularPlacar(tentativas), [tentativas]);
   const alvoAtual = indice === null ? undefined : alvos[indice];
 
   const registrar = useCallback(
-    (midiDetectado: number | null, latenciaMs: number | null) => {
+    (midiDetectado: number | null, latenciaMs: number | null, cents: number | null = null) => {
       const i = indiceRef.current;
       if (i === null) return;
       const alvo = alvos[i];
       if (!alvo) return;
       indiceRef.current = null; // trava até o próximo alvo
-      setTentativas((ts) => [...ts, { alvo, midiDetectado, latenciaMs }]);
+      const notasNoCaminho = caminhoRef.current;
+      caminhoRef.current = [];
+      setCaminho([]);
+      setTentativas((ts) => [...ts, { alvo, midiDetectado, latenciaMs, notasNoCaminho, cents }]);
       setTimeout(() => {
         const proximo = i + 1 < alvos.length ? i + 1 : null;
         indiceRef.current = proximo;
@@ -87,12 +93,18 @@ export function TesteMicrofone() {
     (q: Quadro) => {
       const eventos = estabRef.current.processar(q);
       for (const e of eventos) {
-        if (e.tipo === 'nota' && indiceRef.current !== null) {
-          registrar(e.nota.midi, e.latenciaMs);
+        const i = indiceRef.current;
+        if (e.tipo !== 'nota' || i === null) continue;
+        if (e.nota.midi === alvos[i]?.midi) {
+          registrar(e.nota.midi, e.latenciaMs, e.nota.cents);
+        } else {
+          // Nota tocada no caminho (procurando a casa, corda solta soando): anota e continua.
+          caminhoRef.current = [...caminhoRef.current, e.nota.midi];
+          setCaminho(caminhoRef.current);
         }
       }
       if (indiceRef.current !== null && q.t - aguardandoDesde.current > TEMPO_LIMITE_MS) {
-        registrar(null, null);
+        registrar(caminhoRef.current.at(-1) ?? null, null);
       }
       // Atualiza a tela no máximo ~20 vezes por segundo.
       if (q.t - ultimaUi.current > 50) {
@@ -106,7 +118,7 @@ export function TesteMicrofone() {
         setLeitura({ nota, frequencia: q.frequencia, clareza: q.clareza, rms: q.rms });
       }
     },
-    [registrar],
+    [registrar, alvos],
   );
 
   async function ligar(id: string = idEntrada) {
@@ -161,6 +173,8 @@ export function TesteMicrofone() {
     setCopiado(false);
     estabRef.current = new Estabilizador();
     indiceRef.current = 0;
+    caminhoRef.current = [];
+    setCaminho([]);
     aguardandoDesde.current = performance.now();
     setIndice(0);
   }
@@ -189,6 +203,12 @@ export function TesteMicrofone() {
         casa: t.alvo.casa,
         esperado: t.alvo.nome,
         detectado: t.midiDetectado === null ? null : nomeDoMidi(t.midiDetectado),
+      })),
+    caminho: tentativas
+      .filter((t) => t.notasNoCaminho?.length)
+      .map((t) => ({
+        esperado: t.alvo.nome,
+        ouvidas: (t.notasNoCaminho ?? []).map(nomeDoMidi),
       })),
   };
 
@@ -262,9 +282,10 @@ export function TesteMicrofone() {
       <section aria-labelledby="titulo-teste">
         <h2 id="titulo-teste">2. Teste guiado (casas 0 a 12)</h2>
         <p>
-          O app mostra uma posição no braço. Toque a nota uma vez, de forma clara, e espere a
-          próxima. Critério de aprovação: pelo menos 95% de acerto e tempo de reconhecimento mediano
-          abaixo de 100 ms, em no mínimo {TENTATIVAS_MINIMAS} notas.
+          O app mostra uma posição no braço. Procure com calma: notas tocadas no caminho não contam
+          como erro. Conta como acerto quando o alvo é ouvido em até {TEMPO_LIMITE_MS / 1000}{' '}
+          segundos. Critério de aprovação: pelo menos 95% de acerto e tempo de reconhecimento
+          mediano abaixo de 100 ms, em no mínimo {TENTATIVAS_MINIMAS} notas.
         </p>
         <div className="controles">
           <label>
@@ -305,7 +326,16 @@ export function TesteMicrofone() {
               Corda {alvoAtual.corda}, casa {alvoAtual.casa}
             </p>
             <p>{nomeCompleto(alvoAtual.midi)}</p>
-            <button type="button" onClick={() => registrar(null, null)}>
+            <BracoMini corda={alvoAtual.corda} casa={alvoAtual.casa} />
+            {caminho.length > 0 && (
+              <p className="no-caminho">
+                Ouvi no caminho: {caminho.map(nomeDoMidi).join(', ')}. Continue até achar o alvo.
+              </p>
+            )}
+            <button
+              type="button"
+              onClick={() => registrar(caminhoRef.current.at(-1) ?? null, null)}
+            >
               Pular
             </button>
           </div>
@@ -320,6 +350,15 @@ export function TesteMicrofone() {
               </li>
               <li>Erros de oitava: {placar.errosDeOitava}</li>
               <li>Sem detecção: {placar.semDeteccao}</li>
+              <li>Notas ouvidas no caminho: {placar.notasNoCaminho}</li>
+              <li>
+                Afinação do instrumento nos acertos:{' '}
+                {placar.desvioCentsMediano === null
+                  ? '—'
+                  : Math.abs(placar.desvioCentsMediano) <= 10
+                    ? `afinado (${placar.desvioCentsMediano} cents)`
+                    : `${placar.desvioCentsMediano} cents (${placar.desvioCentsMediano < 0 ? 'abaixo' : 'acima'}), vale afinar`}
+              </li>
               <li>
                 Tempo de reconhecimento: mediana{' '}
                 {placar.latenciaMedianaMs === null

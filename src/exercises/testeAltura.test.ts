@@ -74,6 +74,18 @@ describe('calcularPlacar', () => {
     expect(p.latenciaP90Ms).toBe(90);
   });
 
+  it('soma as notas do caminho e calcula o desvio mediano de afinação nos acertos', () => {
+    const p = calcularPlacar([
+      { ...tentativa(60, 60), notasNoCaminho: [59, 58], cents: -40 },
+      { ...tentativa(62, 62), notasNoCaminho: [], cents: -30 },
+      { ...tentativa(64, 64), cents: -45 },
+      { ...tentativa(65, 64), notasNoCaminho: [63], cents: 10 },
+      tentativa(67, 67),
+    ]);
+    expect(p.notasNoCaminho).toBe(3);
+    expect(p.desvioCentsMediano).toBe(-40);
+  });
+
   it('ignora acertos sem latência medida', () => {
     expect(calcularPlacar([tentativa(60, 60, null)]).latenciaMedianaMs).toBeNull();
   });

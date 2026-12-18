@@ -6,6 +6,7 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/); 
 
 ### Adicionado
 
+- Teste guiado v2 (#3): acerto quando o alvo é tocado em até 15 s, notas do caminho registradas à parte (não contam como erro), mini braço com a posição destacada e desvio mediano de afinação no placar.
 - Teste do microfone: escolha do dispositivo de entrada (microfone ou interface de áudio USB) e timbres separados para violão, amplificador e entrada direta (#3).
 - Página "Teste do microfone" (#3): afinador com nota, desvio em cents, clareza e volume, e teste guiado de 20 a 50 notas entre as casas 0 e 12, com placar de acerto, erros de oitava e tempo de reconhecimento, e botão para copiar o resultado.
 - Núcleo musical: conversão de frequência para nota (com cents) e mapa do braço em afinação padrão.

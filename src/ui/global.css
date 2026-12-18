@@ -104,3 +104,38 @@ a:focus-visible {
   clip-path: inset(50%);
   white-space: nowrap;
 }
+.braco-mini {
+  width: 100%;
+  max-width: 34rem;
+  height: auto;
+  display: block;
+  margin: 0.5rem 0;
+}
+.braco-corda,
+.braco-traste {
+  stroke: currentColor;
+  opacity: 0.7;
+}
+.braco-traste {
+  stroke-width: 1.5;
+}
+.braco-pestana {
+  stroke: currentColor;
+  stroke-width: 5;
+}
+.braco-marca {
+  fill: currentColor;
+  opacity: 0.2;
+}
+.braco-rotulo {
+  fill: currentColor;
+  font-size: 11px;
+}
+.braco-alvo {
+  fill: #2563eb;
+  stroke: white;
+  stroke-width: 2;
+}
+.no-caminho {
+  opacity: 0.8;
+}
