@@ -1,11 +1,13 @@
 import { useEffect, useState } from 'react';
 import { intervalBetween } from '../core';
 import { BaseBluesPagina } from './BaseBluesPagina';
+import { BracoPagina } from './BracoPagina';
 import { TesteMicrofone } from './TesteMicrofone';
 
 const ROTAS = {
   inicio: { hash: '#/', titulo: 'Início' },
   'teste-microfone': { hash: '#/teste-microfone', titulo: 'Teste do microfone' },
+  braco: { hash: '#/braco', titulo: 'Explorar o braço' },
   base: { hash: '#/base', titulo: 'Base de blues' },
 } as const;
 type Rota = keyof typeof ROTAS;
@@ -27,6 +29,9 @@ function Inicio() {
       <ul>
         <li>
           <a href="#/teste-microfone">Fazer o teste do microfone com a guitarra</a>
+        </li>
+        <li>
+          <a href="#/braco">Explorar escalas e acordes no braço</a>
         </li>
         <li>
           <a href="#/base">Tocar junto com uma base de blues</a>
@@ -56,6 +61,8 @@ export function App() {
       <main>
         {rota === 'teste-microfone' ? (
           <TesteMicrofone />
+        ) : rota === 'braco' ? (
+          <BracoPagina />
         ) : rota === 'base' ? (
           <BaseBluesPagina />
         ) : (

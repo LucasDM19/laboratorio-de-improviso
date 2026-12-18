@@ -10,6 +10,7 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/); 
 
 ### Adicionado
 
+- Página "Explorar o braço" (#16): braço interativo de 0 a 17 casas com as notas de qualquer escala ou acorde em 12 tônicas, rótulos de grau, nota ou nenhum, regiões prontas (aberta, posição V, VII...), som da nota ao clicar, navegação completa pelo teclado com nome acessível em cada casa e link para a seção do Open Music Theory que explica o conjunto.
 - Núcleo musical (#15): 14 escalas (maior, menores, pentatônicas, blues, modos gregos) e 9 tipos de acorde com nomes em português e graus (1, b3, #11...); posições de uma nota e de uma escala/acorde numa região do braço, com o grau de cada casa e a grafia do conjunto.
 - `content/fontes.yaml`: mapeamento dos 8 níveis da trilha de improviso para 21 seções do Open Music Theory (título, parte, link oficial e espelho LibreTexts, reuso só por link), validado por schema (zod) no CI (#5).
 - Teste do microfone: filtro do zumbido da rede (60 Hz e harmônicos, ligado por padrão), escolha do canal (mistura, entrada 1 ou entrada 2) e volume de cada entrada, para diagnosticar interfaces de áudio.
