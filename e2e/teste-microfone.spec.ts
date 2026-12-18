@@ -34,12 +34,14 @@ test('reconhece um Lá2 vindo de um microfone simulado', async ({ baseURL, brows
     await expect(page.getByTestId('nota-atual')).toHaveText('Lá (A2)', { timeout: 10_000 });
     await expect(page.getByRole('combobox', { name: 'Entrada' })).toBeVisible();
 
-    // O teste guiado registra a nota a cada novo ataque (o arquivo repete a cada 1 s).
+    // No teste guiado, o Lá2 repetido vira acerto (se o alvo sorteado for Lá2) ou nota do caminho.
     await page.getByRole('button', { name: 'Começar teste' }).click();
-    await expect(page.getByTestId('alvo')).toContainText('Corda');
-    await expect(page.getByRole('heading', { name: 'Placar parcial' })).toBeVisible({
-      timeout: 10_000,
-    });
+    await expect(page.getByRole('img', { name: /^Corda \d, casa \d+$/ })).toBeVisible();
+    await expect(
+      page
+        .getByText('Ouvi no caminho: A2')
+        .or(page.getByRole('heading', { name: 'Placar parcial' })),
+    ).toBeVisible({ timeout: 10_000 });
   } finally {
     await navegador.close();
   }

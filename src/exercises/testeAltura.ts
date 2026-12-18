@@ -13,10 +13,17 @@ export interface Alvo extends PosicaoNoBraco {
 
 export interface Tentativa {
   alvo: Alvo;
-  /** Nota estável detectada, ou null se nada foi detectado no tempo limite. */
+  /**
+   * O próprio alvo, se ele foi tocado dentro do tempo limite; senão a última nota ouvida,
+   * ou null se nada foi detectado.
+   */
   midiDetectado: number | null;
   /** Milissegundos entre o ataque da nota e a detecção estável. */
   latenciaMs: number | null;
+  /** Notas diferentes do alvo ouvidas antes dele (procurando a casa, cordas soltas soando...). */
+  notasNoCaminho?: readonly number[];
+  /** Desvio em cents do alvo quando acertado (indica a afinação do instrumento). */
+  cents?: number | null;
 }
 
 export interface Placar {
@@ -29,6 +36,10 @@ export interface Placar {
   taxaAcerto: number;
   latenciaMedianaMs: number | null;
   latenciaP90Ms: number | null;
+  /** Total de notas ouvidas no caminho até os alvos. */
+  notasNoCaminho: number;
+  /** Mediana do desvio em cents nos acertos: perto de 0 = instrumento afinado. */
+  desvioCentsMediano: number | null;
   /** Critério da issue #3: ≥ 95% de acerto e latência mediana < 100 ms, com ≥ 20 tentativas. */
   aprovado: boolean;
 }
@@ -59,7 +70,10 @@ export function calcularPlacar(tentativas: readonly Tentativa[]): Placar {
   let errosDeOitava = 0;
   let semDeteccao = 0;
   const latencias: number[] = [];
+  const desvios: number[] = [];
+  let notasNoCaminho = 0;
   for (const t of tentativas) {
+    notasNoCaminho += t.notasNoCaminho?.length ?? 0;
     if (t.midiDetectado === null) {
       semDeteccao++;
       continue;
@@ -68,6 +82,7 @@ export function calcularPlacar(tentativas: readonly Tentativa[]): Placar {
     if (diferenca === 0) {
       acertos++;
       if (t.latenciaMs !== null) latencias.push(t.latenciaMs);
+      if (t.cents !== undefined && t.cents !== null) desvios.push(t.cents);
     } else if (diferenca % 12 === 0) {
       errosDeOitava++;
     }
@@ -83,6 +98,8 @@ export function calcularPlacar(tentativas: readonly Tentativa[]): Placar {
     taxaAcerto,
     latenciaMedianaMs,
     latenciaP90Ms: percentil(latencias, 0.9),
+    notasNoCaminho,
+    desvioCentsMediano: percentil(desvios, 0.5),
     aprovado:
       total >= TENTATIVAS_MINIMAS &&
       taxaAcerto >= 0.95 &&
