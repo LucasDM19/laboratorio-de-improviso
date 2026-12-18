@@ -8,6 +8,10 @@ Ferramenta interativa e gamificada para guitarristas e violonistas que estudaram
 
 Toda sessão tem aquecimento no braço, treino de ouvido e uma **jam guiada sobre uma base gerada**, enquanto o app **escuta você tocar** pelo microfone e diz, por exemplo, quantas frases você terminou numa nota do acorde.
 
+## Acesse
+
+O app publicado fica em <https://lucasdm19.github.io/laboratorio-de-improviso/> (atualizado a cada merge no `main`).
+
 ## Rodando localmente
 
 Requer Node.js 22 ou mais recente.
