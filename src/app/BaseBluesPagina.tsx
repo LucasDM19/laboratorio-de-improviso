@@ -17,6 +17,7 @@ export function BaseBluesPagina() {
   const [shuffle, setShuffle] = useState(true);
   const [quickChange, setQuickChange] = useState(false);
   const [tocando, setTocando] = useState(false);
+  const [carregando, setCarregando] = useState(false);
   const [compassoAtual, setCompassoAtual] = useState<number | null>(null);
   const [voltas, setVoltas] = useState(0);
   const [segundos, setSegundos] = useState(0);
@@ -51,16 +52,21 @@ export function BaseBluesPagina() {
     motor.current ??= new BaseBlues();
     setVoltas(0);
     setSegundos(0);
+    setCarregando(true);
+    try {
+      await motor.current.tocar({
+        compassos,
+        bpm,
+        shuffle,
+        aoCompasso: (i) => {
+          setCompassoAtual(i);
+          if (i === 0) setVoltas((v) => v + 1);
+        },
+      });
+    } finally {
+      setCarregando(false);
+    }
     inicio.current = performance.now();
-    await motor.current.tocar({
-      compassos,
-      bpm,
-      shuffle,
-      aoCompasso: (i) => {
-        setCompassoAtual(i);
-        if (i === 0) setVoltas((v) => v + 1);
-      },
-    });
     setTocando(true);
   }
 
@@ -78,7 +84,8 @@ export function BaseBluesPagina() {
       <h1>Base de blues</h1>
       <p>
         Teste técnico da issue #4: uma base de blues de 12 compassos gerada no navegador, com
-        bateria, baixo e acordes. Toque junto com a pentatônica do tom escolhido.
+        bateria e piano gravados (baixo boogie na mão esquerda e acordes na direita). Toque junto
+        com a pentatônica do tom escolhido.
       </p>
 
       <div className="controles">
@@ -121,8 +128,8 @@ export function BaseBluesPagina() {
             Parar
           </button>
         ) : (
-          <button type="button" onClick={() => void tocar()}>
-            Tocar
+          <button type="button" onClick={() => void tocar()} disabled={carregando}>
+            {carregando ? 'Carregando sons…' : 'Tocar'}
           </button>
         )}
       </div>
