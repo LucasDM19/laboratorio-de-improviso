@@ -6,6 +6,8 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/); 
 
 ### Adicionado
 
+- Página "Base de blues" (#4): blues de 12 compassos gerado com Tone.js (bateria, baixo boogie e acordes com 3ª, 7ª e 9ª), com tom, andamento de 60 a 180 bpm, shuffle, quick change, compasso atual destacado e medição de eventos atrasados.
+- Núcleo musical: progressão de blues de 12 compassos em qualquer tom.
 - Teste guiado v2 (#3): acerto quando o alvo é tocado em até 15 s, notas do caminho registradas à parte (não contam como erro), mini braço com a posição destacada e desvio mediano de afinação no placar.
 - Teste do microfone: escolha do dispositivo de entrada (microfone ou interface de áudio USB) e timbres separados para violão, amplificador e entrada direta (#3).
 - Página "Teste do microfone" (#3): afinador com nota, desvio em cents, clareza e volume, e teste guiado de 20 a 50 notas entre as casas 0 e 12, com placar de acerto, erros de oitava e tempo de reconhecimento, e botão para copiar o resultado.
