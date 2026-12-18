@@ -99,16 +99,16 @@ Princípio de gamificação: recompensar **prática deliberada e consistência**
 
 ### 3.3. Trilha de improviso (conteúdo do MVP e logo depois)
 
-| Nível | Tema                                                          | Conceitos do OMT2 (a mapear na Fase 0) |
-| ----- | ------------------------------------------------------------- | -------------------------------------- |
-| 1     | Pentatônica e blues de 12 compassos                           | escalas, blues                         |
-| 2     | Notas do acorde (arpejos de tríades) sobre I–IV–V             | tríades, funções harmônicas            |
-| 3     | Escala maior e campo harmônico; tocar "dentro" de cada acorde | escala maior, acordes diatônicos       |
-| 4     | Tétrades e ii–V–I                                             | acordes de sétima, jazz                |
-| 5     | Notas-guia (3ªs e 7ªs) e resolução                            | condução de vozes aplicada ao solo     |
-| 6     | Modos e escolha de escala por acorde                          | modos, harmonia de jazz                |
-| 7     | Ritmo e fraseado: síncope, deslocamento, motivo               | ritmo e métrica                        |
-| 8     | Menor harmônica/melódica sobre V7 em tom menor                | modo menor, dominantes                 |
+| Nível | Tema                                                          | Seções do OMT2 (detalhes e links em [`content/fontes.yaml`](../content/fontes.yaml))                          |
+| ----- | ------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| 1     | Pentatônica e blues de 12 compassos                           | Pentatonic Harmony · Blues-Based Schemas · Blues Harmony · Blues Melodies and the Blues Scale · Swing Rhythms |
+| 2     | Notas do acorde (arpejos de tríades) sobre I–IV–V             | Intervals · Triads · Blues Harmony                                                                            |
+| 3     | Escala maior e campo harmônico; tocar "dentro" de cada acorde | Major Scales, Scale Degrees, and Key Signatures · Triads · Chord Symbols                                      |
+| 4     | Tétrades e ii–V–I                                             | Seventh Chords · Chord Symbols · ii–V–I · Jazz Voicings                                                       |
+| 5     | Notas-guia (3ªs e 7ªs) e resolução                            | Jazz Voicings · ii–V–I · Embellishing Chords                                                                  |
+| 6     | Modos e escolha de escala por acorde                          | Introduction to Diatonic Modes · Chord-Scale Theory · Modal Schemas                                           |
+| 7     | Ritmo e fraseado: síncope, deslocamento, motivo               | Rhythm and Meter in Pop Music · Drumbeats · Melody and Phrasing · Metrical Dissonance · Swing Rhythms         |
+| 8     | Menor harmônica/melódica sobre V7 em tom menor                | Minor Scales, Scale Degrees, and Key Signatures · Chord-Scale Theory                                          |
 
 O MVP entrega os níveis 1 a 3. Os demais entram nas fases seguintes.
 
@@ -196,7 +196,7 @@ Estimativas pensando em **~6 a 8 horas por semana** de dedicação. Cada fase te
 - [ ] CI no GitHub Actions; deploy automático no GitHub Pages; Dependabot.
 - [ ] **Spike 1 — detecção de altura:** página de teste que mostra a nota tocada na guitarra e o desvio em cents. Critério de saída: acerta ≥ 95% das notas isoladas da casa 0 à 12 em guitarra limpa, latência percebida < 100 ms.
 - [ ] **Spike 2 — base gerada:** blues de 12 compassos em Lá com bateria, baixo e acordes no Tone.js, em loop, andamento ajustável, sem falhas de tempo por 5 minutos.
-- [ ] Mapear os capítulos exatos do OMT2 usados nos níveis 1–8 (título, URL, licença do item).
+- [x] Mapear os capítulos exatos do OMT2 usados nos níveis 1–8 (título, URL, licença do item) → `content/fontes.yaml`.
 - [ ] Decidir com base nos spikes: seguir com o microfone como entrada principal ou como opcional.
 
 ### Fase 1 — Núcleo musical e braço (semana 3–4) → `v0.2.0`

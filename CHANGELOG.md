@@ -6,6 +6,7 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/); 
 
 ### Adicionado
 
+- `content/fontes.yaml`: mapeamento dos 8 níveis da trilha de improviso para 21 seções do Open Music Theory (título, parte, link oficial e espelho LibreTexts, reuso só por link), validado por schema (zod) no CI (#5).
 - Teste do microfone: filtro do zumbido da rede (60 Hz e harmônicos, ligado por padrão), escolha do canal (mistura, entrada 1 ou entrada 2) e volume de cada entrada, para diagnosticar interfaces de áudio.
 - Página "Base de blues" (#4): blues de 12 compassos gerado com Tone.js (bateria, baixo boogie e acordes com 3ª, 7ª e 9ª), com tom, andamento de 60 a 180 bpm, shuffle, quick change, compasso atual destacado e medição de eventos atrasados.
 - Núcleo musical: progressão de blues de 12 compassos em qualquer tom.
