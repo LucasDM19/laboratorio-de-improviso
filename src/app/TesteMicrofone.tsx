@@ -1,5 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { type Detector, iniciarDetector } from '../audio/input/detectorAltura';
+import {
+  type Detector,
+  type Entrada,
+  iniciarDetector,
+  listarEntradas,
+} from '../audio/input/detectorAltura';
 import { CONFIG_PADRAO, Estabilizador, type Quadro } from '../audio/input/estabilizador';
 import { frequenciaParaNota, type NotaDetectada, nomeDoMidi, solfejoDaClasse } from '../core';
 import {
@@ -13,11 +18,13 @@ import { MedidorCents } from '../ui/MedidorCents';
 const TEMPO_LIMITE_MS = 6000;
 const PAUSA_ENTRE_ALVOS_MS = 700;
 
-type Timbre = 'limpo' | 'drive' | 'violao';
+type Timbre = 'violao' | 'limpo' | 'drive' | 'interface-limpo' | 'interface-drive';
 const ROTULO_TIMBRE: Record<Timbre, string> = {
-  limpo: 'Guitarra limpa',
-  drive: 'Guitarra com drive',
-  violao: 'Violão',
+  violao: 'Violão (microfone)',
+  limpo: 'Guitarra limpa (amplificador + microfone)',
+  drive: 'Guitarra com drive (amplificador + microfone)',
+  'interface-limpo': 'Guitarra limpa (direto na interface)',
+  'interface-drive': 'Guitarra com drive (direto na interface)',
 };
 
 interface Leitura {
@@ -37,9 +44,12 @@ export function TesteMicrofone() {
   const [erro, setErro] = useState<string | null>(null);
   const [leitura, setLeitura] = useState<Leitura | null>(null);
   const [info, setInfo] = useState<{ taxa: number; latenciaBase: number } | null>(null);
+  const [entradas, setEntradas] = useState<Entrada[]>([]);
+  const [idEntrada, setIdEntrada] = useState<string>('');
+  const [nomeEntrada, setNomeEntrada] = useState<string>('');
 
   const [quantidade, setQuantidade] = useState(30);
-  const [timbre, setTimbre] = useState<Timbre>('limpo');
+  const [timbre, setTimbre] = useState<Timbre>('violao');
   const [seed, setSeed] = useState(() => Math.floor(Math.random() * 1_000_000));
   const [indice, setIndice] = useState<number | null>(null);
   const [tentativas, setTentativas] = useState<Tentativa[]>([]);
@@ -99,12 +109,16 @@ export function TesteMicrofone() {
     [registrar],
   );
 
-  async function ligar() {
+  async function ligar(id: string = idEntrada) {
     setErro(null);
+    detectorRef.current?.parar();
     try {
-      const d = await iniciarDetector((q) => aoQuadroRef.current(q));
+      const d = await iniciarDetector((q) => aoQuadroRef.current(q), id || undefined);
       detectorRef.current = d;
       setInfo({ taxa: d.taxaAmostragem, latenciaBase: d.latenciaBaseMs });
+      setIdEntrada(d.entrada?.id ?? id);
+      setNomeEntrada(d.entrada?.nome ?? '');
+      setEntradas(await listarEntradas());
       setLigado(true);
     } catch (e) {
       setErro(
@@ -129,6 +143,18 @@ export function TesteMicrofone() {
     aoQuadroRef.current = aoQuadro;
   }, [aoQuadro]);
   useEffect(() => () => detectorRef.current?.parar(), []);
+  useEffect(() => {
+    const md = navigator.mediaDevices;
+    if (!md) return;
+    const atualizar = () => void listarEntradas().then(setEntradas);
+    md.addEventListener('devicechange', atualizar);
+    return () => md.removeEventListener('devicechange', atualizar);
+  }, []);
+
+  function trocarEntrada(id: string) {
+    setIdEntrada(id);
+    if (ligado) void ligar(id);
+  }
 
   function iniciarTeste() {
     setTentativas([]);
@@ -149,6 +175,7 @@ export function TesteMicrofone() {
   const relatorio = {
     data: new Date().toISOString(),
     timbre: ROTULO_TIMBRE[timbre],
+    entrada: nomeEntrada,
     seed,
     navegador: navigator.userAgent,
     taxaAmostragem: info?.taxa,
@@ -175,20 +202,35 @@ export function TesteMicrofone() {
       <h1>Teste do microfone</h1>
       <p>
         Este é o teste técnico da issue #3: verificar se o app reconhece bem as notas da sua
-        guitarra pelo microfone. Use um fone de ouvido ou deixe a guitarra perto do microfone, num
-        lugar silencioso.
+        guitarra pelo microfone. Funciona com o microfone do PC ou do celular (violão, ou guitarra
+        no amplificador) e com uma interface de áudio USB (guitarra plugada direto). Depois de
+        ligar, escolha a entrada na lista. Num lugar silencioso o resultado é melhor.
       </p>
 
       <section aria-labelledby="titulo-afinador">
         <h2 id="titulo-afinador">1. Afinador</h2>
         {!ligado ? (
-          <button type="button" onClick={ligar}>
+          <button type="button" onClick={() => void ligar()}>
             Ligar microfone
           </button>
         ) : (
           <button type="button" onClick={desligar}>
             Desligar microfone
           </button>
+        )}
+        {entradas.length > 0 && (
+          <p>
+            <label>
+              Entrada{' '}
+              <select value={idEntrada} onChange={(e) => trocarEntrada(e.target.value)}>
+                {entradas.map((en) => (
+                  <option key={en.id} value={en.id}>
+                    {en.nome}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </p>
         )}
         {erro && (
           <p role="alert" className="erro">
