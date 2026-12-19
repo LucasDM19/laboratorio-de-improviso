@@ -259,3 +259,39 @@ a:focus-visible {
   font-size: 0.9rem;
   opacity: 0.8;
 }
+.feedback {
+  padding: 0.5rem 0.75rem;
+  border-radius: 0.4rem;
+  border-left: 4px solid currentColor;
+}
+.feedback.certo {
+  border-color: #15803d;
+  background: color-mix(in srgb, #15803d 12%, transparent);
+}
+.feedback.errado {
+  border-color: #b91c1c;
+  background: color-mix(in srgb, #b91c1c 12%, transparent);
+}
+.feedback.dica {
+  border-color: #b45309;
+  background: color-mix(in srgb, #b45309 12%, transparent);
+}
+.passos-arpejo {
+  list-style: none;
+  display: flex;
+  gap: 0.4rem;
+  padding: 0;
+}
+.passos-arpejo li {
+  border: 1px solid color-mix(in srgb, currentColor 35%, transparent);
+  border-radius: 0.4rem;
+  padding: 0.2rem 0.6rem;
+}
+.passos-arpejo li[aria-current="step"] {
+  border: 2px solid #2563eb;
+  font-weight: 700;
+}
+.placar-mini {
+  font-size: 0.9rem;
+  opacity: 0.8;
+}

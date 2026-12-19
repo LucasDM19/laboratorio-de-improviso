@@ -10,6 +10,7 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/); 
 
 ### Adicionado
 
+- Página "Treinar o braço" (#17): rodadas de 10 perguntas geradas com seed para achar uma nota (qualquer posição da região vale), tocar um intervalo a partir de uma casa e tocar um arpejo nota a nota. Resposta clicando no braço ou tocando no instrumento (pelo microfone, notas do caminho viram dica e não erro; 20 s de limite). Cada erro vem com explicação ("você tocou a 4ª justa; a 3ª maior está 1 casa abaixo"), a resposta aparece no braço e cada tentativa fica guardada no aparelho.
 - Armazenamento local das tentativas de exercício no IndexedDB com Dexie (#18): migrações versionadas, consulta por exercício e data, e exportação/importação de backup em JSON (mesclar sem duplicar ou substituir, com validação antes de gravar).
 - Página "Explorar o braço" (#16): braço interativo de 0 a 17 casas com as notas de qualquer escala ou acorde em 12 tônicas, rótulos de grau, nota ou nenhum, regiões prontas (aberta, posição V, VII...), som da nota ao clicar, navegação completa pelo teclado com nome acessível em cada casa e link para a seção do Open Music Theory que explica o conjunto.
 - Núcleo musical (#15): 14 escalas (maior, menores, pentatônicas, blues, modos gregos) e 9 tipos de acorde com nomes em português e graus (1, b3, #11...); posições de uma nota e de uma escala/acorde numa região do braço, com o grau de cada casa e a grafia do conjunto.
