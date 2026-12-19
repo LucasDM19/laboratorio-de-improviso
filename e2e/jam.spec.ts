@@ -60,6 +60,29 @@ test('jam: a base toca, o app ouve o Lá do microfone simulado e resume', async 
         "(a) => new Promise((ok) => { a.preload = 'metadata'; a.onloadedmetadata = () => ok(a.duration); a.onerror = () => ok(-1); a.load(); })",
       );
     expect(duracao).not.toBe(-1);
+
+    // A base vai junto na gravação (issue #45): o Lá simulado é uma senoide pura de 110 Hz, então
+    // energia de agudos (pratos, caixa) só pode vir da base.
+    const agudos = await page.evaluate(`new Promise((ok) => {
+      const req = indexedDB.open('laboratorio-de-improviso');
+      req.onsuccess = () => {
+        const todas = req.result.transaction('gravacoes').objectStore('gravacoes').getAll();
+        todas.onsuccess = async () => {
+          const g = todas.result.at(-1);
+          const ctx = new OfflineAudioContext(1, 48000, 48000);
+          const d = (await ctx.decodeAudioData(g.audio.slice(0))).getChannelData(0);
+          let alta = 0, total = 0;
+          for (let i = 2; i < d.length; i++) {
+            const hp = d[i] - 2 * d[i - 1] + d[i - 2];
+            alta += hp * hp;
+            total += d[i] * d[i];
+          }
+          ok(alta / total);
+        };
+      };
+    })`);
+    // Só a guitarra dá ~1e-5; com a base, ~5e-3.
+    expect(agudos).toBeGreaterThan(1e-3);
   } finally {
     await navegador.close();
   }

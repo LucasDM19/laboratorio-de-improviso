@@ -40,6 +40,22 @@ export interface PropsJamPagina {
 const bpmDaMissao = (m: Missao) => m.bpm ?? ESTILOS[m.estilo].bpm;
 
 /**
+ * O que vai para o diário: a guitarra com a base junto (issue #45). A base entra atrasada pelo
+ * caminho de ida e volta do som (saída até o ouvido, entrada da guitarra), que é o atraso com que
+ * a guitarra chega em relação ao que se ouvia. Se a mistura falhar, grava só a guitarra.
+ */
+function fluxoParaGravar(detector: Detector, motor: MotorDeBase | null): MediaStream {
+  try {
+    const base = motor?.fluxoDeSaida();
+    if (!base) return detector.fluxoParaGravar;
+    const atraso = motor ? motor.latenciaDeSaidaS() + detector.latenciaBaseMs / 1000 : 0;
+    return detector.misturarParaGravar(base, atraso);
+  } catch {
+    return detector.fluxoParaGravar;
+  }
+}
+
+/**
  * Jam guiada (issues #37 e #38): a base toca, o braço mostra as notas do acorde da vez (cheias)
  * e as do próximo (contorno), e o app ouve a guitarra e registra cada nota com o acorde em que
  * caiu. Numa missão, a jam dura algumas voltas e termina com a pontuação explicada.
@@ -198,7 +214,7 @@ export function JamPagina({ fixo, aoTerminar }: PropsJamPagina = {}) {
     setTocando(true);
     setGravacao('nenhuma');
     if (gravar && detector.current && podeGravar()) {
-      gravador.current = iniciarGravacao(detector.current.fluxoParaGravar);
+      gravador.current = iniciarGravacao(fluxoParaGravar(detector.current, motor.current));
       if (gravador.current) setGravacao('gravando');
     }
   }

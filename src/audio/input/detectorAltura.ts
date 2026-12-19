@@ -9,6 +9,9 @@ import { type Canal, CORTE_PASSA_ALTAS_HZ, frequenciasDoZumbido, qDoNotch, rms }
  * ficar alta, a próxima etapa é mover a análise para um AudioWorklet (ver plano, seção 4).
  */
 
+/** A base fica abaixo da guitarra na gravação, para dar para ouvir o que você tocou. */
+export const VOLUME_DA_BASE_NA_GRAVACAO = 0.5;
+
 export const TAMANHO_JANELA = 2048; // ~43 ms a 48 kHz: cobre ~3,5 períodos do Mi grave (82 Hz)
 
 export interface Detector {
@@ -21,6 +24,11 @@ export interface Detector {
   readonly canais: number;
   /** O som já no canal escolhido e filtrado, em mono, para gravar (diário de gravações). */
   readonly fluxoParaGravar: MediaStream;
+  /**
+   * Guitarra + outro som (a base) num só fluxo para gravar. O outro som entra atrasado em
+   * `atrasoS`, para cair onde a pessoa o ouviu enquanto tocava, e um pouco mais baixo.
+   */
+  misturarParaGravar(outro: MediaStream, atrasoS: number): MediaStream;
   definirCanal(canal: Canal): void;
   definirFiltroZumbido(ativo: boolean): void;
 }
@@ -154,6 +162,17 @@ export async function iniciarDetector(
     taxaAmostragem: ctx.sampleRate,
     canais,
     fluxoParaGravar: paraGravar.stream,
+    misturarParaGravar(outro: MediaStream, atrasoS: number) {
+      const mistura = ctx.createMediaStreamDestination();
+      comFiltro.connect(mistura);
+      semFiltro.connect(mistura);
+      const atraso = ctx.createDelay(1);
+      atraso.delayTime.value = Math.min(0.5, Math.max(0, atrasoS));
+      const volume = ctx.createGain();
+      volume.gain.value = VOLUME_DA_BASE_NA_GRAVACAO;
+      ctx.createMediaStreamSource(outro).connect(atraso).connect(volume).connect(mistura);
+      return mistura.stream;
+    },
     // Metade da janela de análise + latência de entrada informada pelo navegador.
     latenciaBaseMs: (TAMANHO_JANELA / 2 / ctx.sampleRate) * 1000 + (ctx.baseLatency ?? 0) * 1000,
     definirCanal,
