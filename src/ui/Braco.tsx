@@ -18,6 +18,10 @@ interface Props {
   rotulo?: Rotulo;
   /** Uma casa em destaque (alvo de exercício, por exemplo). */
   destaque?: PosicaoNoBraco | null;
+  /** Casas com contorno, sem preencher (ex.: notas do próximo acorde na jam). */
+  proximas?: readonly PosicaoComGrau[];
+  /** Notas (MIDI) que acabaram de soar: todas as casas com essa altura acendem. */
+  tocadas?: readonly number[];
   /** Chamado ao clicar ou apertar Enter/Espaço numa casa. */
   aoTocarCasa?: (pos: PosicaoNoBraco, midi: number) => void;
   /** Nome acessível do braço inteiro. */
@@ -42,11 +46,15 @@ export function Braco({
   marcadas = [],
   rotulo = 'grau',
   destaque = null,
+  proximas = [],
+  tocadas = [],
   aoTocarCasa,
   rotuloAcessivel = 'Braço do instrumento',
 }: Props) {
   const casas = Array.from({ length: casaMax - casaMin + 1 }, (_, i) => casaMin + i);
   const marcadaEm = new Map(marcadas.map((m) => [`${m.corda}:${m.casa}`, m]));
+  const proximaEm = new Map(proximas.map((m) => [`${m.corda}:${m.casa}`, m]));
+  const soando = new Set(tocadas);
   const [foco, setFoco] = useState<PosicaoNoBraco>({ corda: 1, casa: casaMin });
   const grade = useRef<HTMLFieldSetElement>(null);
 
@@ -84,12 +92,16 @@ export function Braco({
               const midi = midiNaPosicao({ corda, casa });
               const m = marcadaEm.get(chave);
               const alvo = destaque?.corda === corda && destaque.casa === casa;
+              const proxima = m ? undefined : proximaEm.get(chave);
+              const tocada = soando.has(midi);
               const classe = m?.classe ?? nomeDoMidi(midi).replace(/-?\d+$/, '');
               const descricao = [
                 `Corda ${corda}, casa ${casa}`,
                 descreverClasse(classe),
                 m ? `grau ${m.grau}${m.tonica ? ', tônica' : ''}` : null,
+                proxima ? `próximo acorde, grau ${proxima.grau}` : null,
                 alvo ? 'alvo' : null,
+                tocada ? 'soando' : null,
               ]
                 .filter(Boolean)
                 .join(', ');
@@ -111,6 +123,8 @@ export function Braco({
                     m ? 'marcada' : '',
                     m?.tonica ? 'tonica' : '',
                     alvo ? 'alvo' : '',
+                    proxima ? 'proxima' : '',
+                    tocada ? 'tocada' : '',
                   ]
                     .filter(Boolean)
                     .join(' ')}
@@ -122,7 +136,8 @@ export function Braco({
                   }}
                   onKeyDown={(e) => mover(e, { corda, casa })}
                 >
-                  {(m || alvo) && <span className="braco-ponto">{texto}</span>}
+                  {(m || alvo || tocada) && <span className="braco-ponto">{texto}</span>}
+                  {proxima && !tocada && <span className="braco-anel">{proxima.grau}</span>}
                 </button>
               );
             })}

@@ -89,6 +89,25 @@ export class MotorDeBase {
     transporte.start('+0.1');
   }
 
+  /**
+   * Batidas (semínimas) desde o início da base no instante `tPerformance` (performance.now()),
+   * levando em conta a latência de saída do áudio: é o que a pessoa ouvia naquele momento.
+   * Null se a base não está tocando.
+   */
+  batidasNoInstante(tPerformance: number): number | null {
+    if (this.idRepeticao === null) return null;
+    const transporte = Tone.getTransport();
+    const bruto = Tone.getContext().rawContext as AudioContext;
+    const carimbo = bruto.getOutputTimestamp?.();
+    const tempoDoContexto =
+      carimbo?.contextTime !== undefined && carimbo.performanceTime !== undefined
+        ? carimbo.contextTime + (tPerformance - carimbo.performanceTime) / 1000
+        : bruto.currentTime -
+          (bruto.outputLatency ?? 0) +
+          (tPerformance - performance.now()) / 1000;
+    return Math.max(0, transporte.getTicksAtTime(tempoDoContexto) / transporte.PPQ);
+  }
+
   definirBpm(bpm: number) {
     Tone.getTransport().bpm.rampTo(bpm, 0.2);
   }

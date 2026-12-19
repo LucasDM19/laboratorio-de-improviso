@@ -441,6 +441,43 @@ fieldset.controles {
   border: 1px solid currentColor;
 }
 
+/* Jam (issue #37): notas do próximo acorde em contorno e nota soando */
+.braco-anel {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: 1.7rem;
+  height: 1.7rem;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.7rem;
+  border: 2px dashed #b45309;
+  color: #b45309;
+}
+.braco-casa.tocada .braco-ponto {
+  background: #15803d;
+  box-shadow: 0 0 0 4px color-mix(in srgb, #15803d 35%, transparent);
+}
+.jam-acordes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.5rem;
+  font-size: 1.1rem;
+}
+.jam-acordes .agora {
+  font-size: 1.6rem;
+  font-weight: 700;
+}
+.jam-acordes .depois {
+  color: #b45309;
+}
+.legenda-jam {
+  font-size: 0.85rem;
+  opacity: 0.85;
+}
+
 /* Botão "Instalar app" (issue #35) */
 .instalar.dica {
   font-size: 0.9rem;

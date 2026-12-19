@@ -1,0 +1,52 @@
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { chromium, expect, test } from '@playwright/test';
+
+const aqui = path.dirname(fileURLToPath(import.meta.url));
+const audioLa2 = path.join(aqui, 'fixtures', 'la2-110hz.wav');
+
+test('jam: mostra os alvos do acorde e do próximo antes de começar', async ({ page }) => {
+  await page.goto('/#/jam');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Jam guiada');
+  await expect(page.getByTestId('acordes-jam')).toContainText('Agora A7');
+  await expect(page.locator('.braco-casa.marcada').first()).toBeVisible();
+  await page.getByRole('combobox', { name: /Estilo/ }).selectOption('rock');
+  await expect(page.getByTestId('acordes-jam')).toContainText('Depois E');
+  await expect(page.locator('.braco-anel').first()).toBeVisible();
+});
+
+test('jam: a base toca, o app ouve o Lá do microfone simulado e resume', async ({
+  baseURL,
+  browserName,
+}, info) => {
+  test.skip(
+    browserName !== 'chromium' || info.project.name !== 'chromium',
+    'só no Chromium desktop',
+  );
+  const navegador = await chromium.launch({
+    ...(info.project.use.channel ? { channel: info.project.use.channel } : {}),
+    args: [
+      '--use-fake-ui-for-media-stream',
+      '--use-fake-device-for-media-stream',
+      `--use-file-for-fake-audio-capture=${audioLa2}`,
+      '--autoplay-policy=no-user-gesture-required',
+    ],
+  });
+  try {
+    const page = await navegador.newPage();
+    await page.goto(`${baseURL}/#/jam`);
+    await page.getByRole('slider', { name: /Andamento/ }).fill('180');
+    await page.getByRole('button', { name: 'Começar jam' }).click();
+    await expect(page.getByTestId('acordes-jam')).toContainText(/Compasso \d+ de 12/, {
+      timeout: 10_000,
+    });
+    // Lá sobre o blues em Lá: fundamental do A7, 5ª do D7 ou 9ª do E7.
+    await expect(page.getByTestId('ultima-nota')).toHaveText(/Você tocou A2/, {
+      timeout: 10_000,
+    });
+    await page.getByRole('button', { name: 'Parar' }).click();
+    await expect(page.getByTestId('resumo-jam')).toContainText('notas tocadas');
+  } finally {
+    await navegador.close();
+  }
+});

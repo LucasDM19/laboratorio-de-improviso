@@ -1,0 +1,126 @@
+import { act, fireEvent, render, screen } from '@testing-library/react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import type { Quadro } from '../audio/input/estabilizador';
+import { JamPagina } from './JamPagina';
+
+const estado = vi.hoisted(() => ({
+  aoCompasso: null as ((i: number) => void) | null,
+  aoQuadro: null as ((q: Quadro) => void) | null,
+  batidas: 17 as number | null,
+  falharMicrofone: false,
+  parado: 0,
+}));
+
+vi.mock('../audio/engine/base', () => ({
+  MotorDeBase: class {
+    async tocar(o: { aoCompasso?: (i: number) => void }) {
+      estado.aoCompasso = o.aoCompasso ?? null;
+    }
+    batidasNoInstante() {
+      return estado.batidas;
+    }
+    parar() {
+      estado.parado++;
+    }
+    definirCompassos() {}
+    definirEstilo() {}
+    definirBpm() {}
+  },
+}));
+
+vi.mock('../audio/input/detectorAltura', () => ({
+  iniciarDetector: async (cb: (q: Quadro) => void) => {
+    if (estado.falharMicrofone) throw new Error('negado');
+    estado.aoQuadro = cb;
+    return { parar() {}, latenciaBaseMs: 20 };
+  },
+}));
+
+/** Silêncio seguido de uma nota estável na frequência pedida. */
+function tocarNota(frequencia: number, t0: number) {
+  const quadros: Quadro[] = [
+    { t: t0, frequencia: 0, clareza: 0, rms: 0 },
+    ...Array.from({ length: 5 }, (_, i) => ({
+      t: t0 + 16 * (i + 1),
+      frequencia,
+      clareza: 0.98,
+      rms: 0.2,
+    })),
+  ];
+  act(() => {
+    for (const q of quadros) estado.aoQuadro?.(q);
+  });
+}
+
+beforeEach(() => {
+  estado.aoCompasso = null;
+  estado.aoQuadro = null;
+  estado.batidas = 17;
+  estado.falharMicrofone = false;
+});
+
+describe('JamPagina', () => {
+  it('antes de começar mostra o acorde de agora, o próximo e os alvos no braço', () => {
+    render(<JamPagina />);
+    expect(screen.getByTestId('acordes-jam')).toHaveTextContent('Agora A7 (1 3 5 b7)');
+    expect(screen.getByTestId('acordes-jam')).toHaveTextContent('Depois A7');
+    // Posição V (casas 5 a 8): Lá na 6ª corda, casa 5, é a fundamental.
+    expect(screen.getByRole('button', { name: /Corda 6, casa 5, Lá \(A\), grau 1/ })).toBeVisible();
+  });
+
+  it('acompanha a troca de compasso e marca o próximo acorde em contorno', async () => {
+    render(<JamPagina />);
+    fireEvent.click(screen.getByRole('button', { name: 'Começar jam' }));
+    await screen.findByRole('button', { name: 'Parar' });
+    act(() => estado.aoCompasso?.(3));
+    expect(screen.getByTestId('acordes-jam')).toHaveTextContent('Agora A7');
+    expect(screen.getByTestId('acordes-jam')).toHaveTextContent('Depois D7');
+    expect(screen.getByTestId('acordes-jam')).toHaveTextContent('Compasso 4 de 12');
+    // Ré (D) não é do A7: aparece como próximo acorde, grau 1.
+    expect(
+      screen.getByRole('button', { name: /Corda 5, casa 5, Ré \(D\), próximo acorde, grau 1/ }),
+    ).toBeInTheDocument();
+  });
+
+  it('registra a nota tocada no acorde em que caiu e resume ao parar', async () => {
+    render(<JamPagina />);
+    fireEvent.click(screen.getByRole('button', { name: 'Começar jam' }));
+    await screen.findByRole('button', { name: 'Parar' });
+    expect(screen.getByTestId('ultima-nota')).toHaveTextContent('Ouvindo');
+
+    tocarNota(369.99, 1000); // Fá#4 na batida 17: 3ª de D7
+    expect(screen.getByTestId('ultima-nota')).toHaveTextContent(
+      'Você tocou F#4: nota do acorde (grau 3 de D7).',
+    );
+    estado.batidas = 1; // compasso 1, A7
+    tocarNota(261.63, 2000); // Dó4 sobre A7: b3, de passagem
+    expect(screen.getByTestId('ultima-nota')).toHaveTextContent('nota de passagem (grau b3 de A7)');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Parar' }));
+    const resumo = screen.getByTestId('resumo-jam');
+    expect(resumo).toHaveTextContent('2 notas tocadas');
+    expect(resumo).toHaveTextContent('50% eram notas do acorde da vez');
+    expect(resumo).toHaveTextContent('Graus mais tocados: b3 (1), 3 (1)');
+  });
+
+  it('sem microfone a base toca e avisa que as notas não serão registradas', async () => {
+    estado.falharMicrofone = true;
+    render(<JamPagina />);
+    fireEvent.click(screen.getByRole('button', { name: 'Começar jam' }));
+    await screen.findByRole('button', { name: 'Parar' });
+    expect(screen.getByText(/Não deu para abrir o microfone/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Parar' }));
+    expect(screen.getByTestId('resumo-jam')).toHaveTextContent('Nenhuma nota registrada');
+  });
+
+  it('trocar o estilo muda a progressão e o andamento', () => {
+    render(<JamPagina />);
+    fireEvent.change(screen.getByRole('combobox', { name: /Estilo/ }), {
+      target: { value: 'rock' },
+    });
+    fireEvent.change(screen.getByRole('combobox', { name: /Tom/ }), { target: { value: 'G' } });
+    expect(screen.getByTestId('acordes-jam')).toHaveTextContent('Agora G (1 3 5)');
+    expect(screen.getByTestId('acordes-jam')).toHaveTextContent('Depois D');
+    expect(screen.getByText('110 bpm')).toBeInTheDocument();
+  });
+});
