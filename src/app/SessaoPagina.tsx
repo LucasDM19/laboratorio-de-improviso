@@ -92,7 +92,7 @@ export function SessaoPagina() {
           </p>
           <p>
             <a href="#/progresso">Ver seu progresso</a> ou toque junto com a{' '}
-            <a href="#/base">base de blues</a> para fechar o dia.
+            <a href="#/base">uma base</a> para fechar o dia.
           </p>
         </section>
       )}

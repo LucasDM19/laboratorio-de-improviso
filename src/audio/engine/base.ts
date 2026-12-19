@@ -1,10 +1,11 @@
 import * as Tone from 'tone';
-import type { CompassoHarmonico } from '../../core';
+import type { CompassoHarmonico, IdEstilo } from '../../core';
 import { eventosDoPasso, PASSOS_POR_COMPASSO } from './padroes';
 
 /**
- * Motor da base de blues (issue #4): bateria e piano com amostras gravadas (CC0), tocados
- * com Tone.js em loop de 12 compassos. Mede eventos que chegaram atrasados ao agendador de áudio.
+ * Motor das bases (issues #4 e #36): bateria, percussão e piano com amostras gravadas (CC0),
+ * tocados com Tone.js em loop sobre a progressão do estilo. Mede eventos que chegaram atrasados
+ * ao agendador de áudio.
  */
 
 export interface Estatisticas {
@@ -15,6 +16,7 @@ export interface Estatisticas {
 }
 
 export interface OpcoesBase {
+  estilo?: IdEstilo;
   compassos: CompassoHarmonico[];
   bpm: number;
   shuffle: boolean;
@@ -24,22 +26,30 @@ export interface OpcoesBase {
 
 const SWING_SHUFFLE = 0.66; // colcheias em quiáltera, o "balanço" do blues
 
-export class BaseBlues {
+export class MotorDeBase {
   private instrumentos: Awaited<ReturnType<typeof criarInstrumentos>> | null = null;
   private idRepeticao: number | null = null;
   private passo = 0;
   private compassos: CompassoHarmonico[] = [];
+  private estilo: IdEstilo = 'blues';
   private estat: Estatisticas = { eventos: 0, atrasados: 0, piorAtrasoMs: 0 };
 
   get estatisticas(): Estatisticas {
     return { ...this.estat };
   }
 
-  async tocar({ compassos, bpm, shuffle, aoCompasso }: OpcoesBase): Promise<void> {
+  async tocar({
+    estilo = 'blues',
+    compassos,
+    bpm,
+    shuffle,
+    aoCompasso,
+  }: OpcoesBase): Promise<void> {
     await Tone.start();
     this.parar();
     this.instrumentos ??= await criarInstrumentos();
     this.compassos = compassos;
+    this.estilo = estilo;
     this.passo = 0;
     this.estat = { eventos: 0, atrasados: 0, piorAtrasoMs: 0 };
 
@@ -60,12 +70,14 @@ export class BaseBlues {
       const indice = Math.floor(this.passo / PASSOS_POR_COMPASSO) % this.compassos.length;
       const compasso = this.compassos[indice];
       if (!compasso) return;
-      const e = eventosDoPasso(this.passo, compasso.raiz);
-      if (e.bumbo) inst.bumbo(tempo);
+      const e = eventosDoPasso(this.passo, compasso, this.estilo);
+      if (e.bumbo) inst.bumbo(tempo, this.estilo === 'bossa');
       if (e.caixa) inst.caixa(tempo, this.passo % 16 >= 8);
       if (e.fantasma) inst.fantasma(tempo);
-      inst.chimbal(tempo, e.chimbal);
-      inst.baixo(e.baixo, tempo);
+      if (e.aro) inst.aro(tempo);
+      if (e.chimbal > 0) inst.chimbal(tempo, e.chimbal);
+      if (e.chocalho > 0) inst.chocalho(tempo, e.chocalho, this.passo % 2 === 0);
+      if (e.baixo) inst.baixo(e.baixo, tempo, this.estilo === 'bossa' ? '4n' : '8n');
       if (e.acorde.length) inst.acorde(e.acorde, tempo);
 
       if (this.passo % PASSOS_POR_COMPASSO === 0 && aoCompasso) {
@@ -90,6 +102,11 @@ export class BaseBlues {
   /** Troca a progressão sem parar (vale a partir do próximo passo). */
   definirCompassos(compassos: CompassoHarmonico[]) {
     this.compassos = compassos;
+  }
+
+  /** Troca o estilo sem parar (vale a partir do próximo passo). */
+  definirEstilo(estilo: IdEstilo) {
+    this.estilo = estilo;
   }
 
   parar() {
@@ -126,6 +143,9 @@ async function criarInstrumentos() {
       fantasma: `${PASTA}caixa-fantasma.mp3`,
       chimbal: `${PASTA}chimbal-v3.mp3`,
       chimbalForte: `${PASTA}chimbal-v4.mp3`,
+      aro: `${PASTA}aro.mp3`,
+      chocalho1: `${PASTA}chocalho-1.mp3`,
+      chocalho2: `${PASTA}chocalho-2.mp3`,
     },
     { fadeOut: 0.05 },
   ).connect(sala);
@@ -142,9 +162,9 @@ async function criarInstrumentos() {
   await Tone.loaded();
 
   return {
-    bumbo(tempo: number) {
+    bumbo(tempo: number, suave = false) {
       const p = bateria.player('bumbo');
-      p.volume.value = -2 + variar(1);
+      p.volume.value = (suave ? -9 : -2) + variar(1);
       p.start(tempo + humano(4));
     },
     caixa(tempo: number, alterna: boolean) {
@@ -162,8 +182,19 @@ async function criarInstrumentos() {
       p.volume.value = -14 + 10 * Math.log10(intensidade) + variar(2);
       p.start(tempo + humano(5));
     },
-    baixo(nota: string, tempo: number) {
-      piano.triggerAttackRelease(nota, '8n', tempo + humano(5), 0.75 + variar(0.08));
+    aro(tempo: number) {
+      const p = bateria.player('aro');
+      p.volume.value = -8 + variar(1.5);
+      p.start(tempo + humano(5));
+    },
+    chocalho(tempo: number, intensidade: number, idaOuVolta: boolean) {
+      // Alterna os dois sentidos do chocalho, como a mão indo e voltando.
+      const p = bateria.player(idaOuVolta ? 'chocalho1' : 'chocalho2');
+      p.volume.value = -16 + 10 * Math.log10(intensidade) + variar(2);
+      p.start(tempo + humano(4));
+    },
+    baixo(nota: string, tempo: number, duracao: string) {
+      piano.triggerAttackRelease(nota, duracao, tempo + humano(5), 0.75 + variar(0.08));
     },
     acorde(notas: string[], tempo: number) {
       // Notas do acorde levemente espalhadas, como uma mão de verdade.

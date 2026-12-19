@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { App } from './App';
 
@@ -23,13 +23,38 @@ describe('App', () => {
     expect(screen.getByRole('button', { name: 'Começar teste' })).toBeDisabled();
   });
 
-  it('abre a base de blues pela rota e mostra os 12 compassos em Lá', () => {
+  it('abre as bases pela rota e mostra o blues de 12 compassos em Lá', () => {
     window.location.hash = '#/base';
     render(<App />);
-    expect(screen.getByRole('heading', { level: 1, name: 'Base de blues' })).toBeInTheDocument();
+    expect(
+      screen.getByRole('heading', { level: 1, name: 'Bases para tocar junto' }),
+    ).toBeInTheDocument();
     const grade = screen.getByRole('list', { name: 'Progressão de 12 compassos' });
     expect(grade.querySelectorAll('li')).toHaveLength(12);
     expect(grade).toHaveTextContent('A7');
     expect(screen.getByRole('button', { name: 'Tocar' })).toBeInTheDocument();
+  });
+
+  it('troca o estilo para bossa: 8 compassos, andamento próprio e sem quick change', () => {
+    window.location.hash = '#/base';
+    render(<App />);
+    fireEvent.change(screen.getByRole('combobox', { name: /Estilo/ }), {
+      target: { value: 'bossa' },
+    });
+    fireEvent.change(screen.getByRole('combobox', { name: /Tom/ }), { target: { value: 'C' } });
+    const grade = screen.getByRole('list', { name: 'Progressão de 8 compassos' });
+    expect([...grade.querySelectorAll('.grade-cifra')].map((e) => e.textContent)).toEqual([
+      'Cmaj7',
+      'Cmaj7',
+      'Dm7',
+      'G7',
+      'Em7',
+      'A7',
+      'Dm7',
+      'G7',
+    ]);
+    expect(screen.getByText('130 bpm')).toBeInTheDocument();
+    expect(screen.getByRole('checkbox', { name: 'Shuffle' })).not.toBeChecked();
+    expect(screen.queryByRole('checkbox', { name: 'Quick change' })).not.toBeInTheDocument();
   });
 });
