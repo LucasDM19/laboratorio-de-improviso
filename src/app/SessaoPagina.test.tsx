@@ -19,18 +19,31 @@ vi.mock('./OuvidoPagina', () => ({
   ),
 }));
 
+vi.mock('./JamPagina', () => ({
+  JamPagina: (p: { fixo: { missao: string }; aoTerminar: (r: object) => void }) => (
+    <button type="button" onClick={() => p.aoTerminar({ passou: true, pontuacao: 0.95 })}>
+      jam {p.fixo.missao}
+    </button>
+  ),
+}));
+
 describe('SessaoPagina', () => {
-  it('passa pelas três etapas e mostra o resumo com XP', async () => {
+  it('passa pelas quatro etapas e mostra o resumo com XP', async () => {
     render(<SessaoPagina />);
     const etapas = await screen.findByRole('list', { name: 'Etapas da sessão' });
-    expect(etapas.querySelectorAll('li')).toHaveLength(3);
+    expect(etapas.querySelectorAll('li')).toHaveLength(4);
     fireEvent.click(await screen.findByRole('button', { name: /^braço nota/ }));
     expect(screen.getByRole('heading', { name: /^Etapa 2:/ })).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: /^braço nota/ }));
     fireEvent.click(screen.getByRole('button', { name: 'ouvido intervalo-melodico 1' }));
+    expect(screen.getByRole('heading', { name: /^Etapa 4: Jam:/ })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /^jam / }));
     expect(screen.getByRole('heading', { name: 'Sessão concluída!' })).toBeInTheDocument();
-    // 13 acertos e 5 erros: 130 + 15 XP
-    expect(screen.getByTestId('resumo-sessao')).toHaveTextContent('13 de 18 certas · +145 XP');
-    expect(etapas.querySelectorAll('li.feita')).toHaveLength(3);
+    // 13 acertos e 5 erros: 130 + 15 XP, mais 40 da missão cumprida
+    expect(screen.getByTestId('resumo-sessao')).toHaveTextContent(
+      '13 de 18 certas · missão cumprida · +185 XP',
+    );
+    expect(etapas.querySelectorAll('li.feita')).toHaveLength(4);
+    expect(etapas).toHaveTextContent('cumprida, 95%');
   });
 });

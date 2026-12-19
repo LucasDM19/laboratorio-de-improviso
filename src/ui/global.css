@@ -478,6 +478,29 @@ fieldset.controles {
   opacity: 0.85;
 }
 
+/* Missões da jam (issue #38) */
+.missao {
+  margin-top: 1rem;
+  padding: 0.6rem 1rem;
+  border-left: 4px solid #2563eb;
+  background: color-mix(in srgb, #2563eb 8%, transparent);
+}
+.missao h2 {
+  margin: 0 0 0.3rem;
+  font-size: 1.15rem;
+}
+.resultado-missao {
+  padding: 0.6rem 1rem;
+  border: 2px solid currentColor;
+  border-radius: 8px;
+}
+.resultado-missao.certo {
+  border-color: #15803d;
+}
+.resultado-missao.errado {
+  border-color: #b45309;
+}
+
 /* Botão "Instalar app" (issue #35) */
 .instalar.dica {
   font-size: 0.9rem;

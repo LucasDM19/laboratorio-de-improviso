@@ -17,8 +17,16 @@ export const HABILIDADES = {
 } as const;
 export type Habilidade = keyof typeof HABILIDADES;
 
-/** Habilidades que já têm exercício; as outras chegam com a jam guiada (Fase 3). */
-export const HABILIDADES_ATIVAS: readonly Habilidade[] = ['braco', 'intervalos', 'acordes'];
+/** Habilidades que já têm exercício (as de jam vêm das missões, issue #38). */
+export const HABILIDADES_ATIVAS: readonly Habilidade[] = [
+  'braco',
+  'intervalos',
+  'acordes',
+  'escalas',
+  'notas-alvo',
+  'ritmo',
+  'frase',
+];
 
 export function habilidadeDoExercicio(exercicio: string): Habilidade | null {
   switch (exercicio) {
@@ -32,6 +40,15 @@ export function habilidadeDoExercicio(exercicio: string): Habilidade | null {
     case 'ouvido:triades':
     case 'ouvido:tetrades':
       return 'acordes';
+    case 'jam:escala':
+      return 'escalas';
+    case 'jam:terca-na-troca':
+      return 'notas-alvo';
+    case 'jam:final-de-frase':
+    case 'jam:espaco':
+      return 'frase';
+    case 'jam:motivo':
+      return 'ritmo';
     default:
       return null;
   }
@@ -41,7 +58,12 @@ export const XP_ACERTO = 10;
 /** Errar também é praticar: vale um pouco, para não punir quem tenta. */
 export const XP_ERRO = 3;
 
-export function xpDaTentativa(t: Pick<TentativaParaRevisao, 'acerto'>): number {
+/** Uma missão de jam vale mais que uma pergunta: são alguns minutos tocando com objetivo. */
+export const XP_MISSAO_CUMPRIDA = 40;
+export const XP_MISSAO_TENTADA = 15;
+
+export function xpDaTentativa(t: Pick<TentativaParaRevisao, 'acerto' | 'exercicio'>): number {
+  if (t.exercicio.startsWith('jam:')) return t.acerto ? XP_MISSAO_CUMPRIDA : XP_MISSAO_TENTADA;
   return t.acerto ? XP_ACERTO : XP_ERRO;
 }
 

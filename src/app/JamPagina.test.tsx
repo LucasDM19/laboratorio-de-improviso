@@ -1,6 +1,8 @@
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import 'fake-indexeddb/auto';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Quadro } from '../audio/input/estabilizador';
+import { abrirBanco, listarTentativas } from '../storage';
 import { JamPagina } from './JamPagina';
 
 const estado = vi.hoisted(() => ({
@@ -122,5 +124,64 @@ describe('JamPagina', () => {
     expect(screen.getByTestId('acordes-jam')).toHaveTextContent('Agora G (1 3 5)');
     expect(screen.getByTestId('acordes-jam')).toHaveTextContent('Depois D');
     expect(screen.getByText('110 bpm')).toBeInTheDocument();
+  });
+
+  it('missão: trava estilo e tom, conta as voltas, para sozinha e pontua', async () => {
+    render(<JamPagina />);
+    fireEvent.change(screen.getByRole('combobox', { name: /Missão/ }), {
+      target: { value: 'pentatonica-menor-blues-a' },
+    });
+    expect(screen.getByTestId('missao')).toHaveTextContent('Missão: Só a pentatônica menor');
+    expect(screen.getByRole('combobox', { name: /Estilo/ })).toBeDisabled();
+    expect(screen.getByRole('combobox', { name: /Tom/ })).toHaveValue('A');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Começar jam' }));
+    await screen.findByRole('button', { name: 'Parar' });
+    act(() => estado.aoCompasso?.(0));
+    expect(screen.getByTestId('acordes-jam')).toHaveTextContent('volta 1 de 2');
+
+    estado.batidas = 2;
+    tocarNota(220, 1000); // Lá3
+    estado.batidas = 6;
+    tocarNota(261.63, 2000); // Dó4
+    estado.batidas = 96; // fim da 2ª volta
+    act(() => {
+      for (let i = 1; i < 12; i++) estado.aoCompasso?.(i);
+      estado.aoCompasso?.(0); // volta 2
+      for (let i = 1; i < 12; i++) estado.aoCompasso?.(i);
+      estado.aoCompasso?.(0); // acabou
+    });
+
+    const resultado = await screen.findByTestId('resultado-missao');
+    expect(resultado).toHaveTextContent('Missão cumprida! · 100%');
+    expect(resultado).toHaveTextContent('2 de 2 notas estavam na Lá pentatônica menor');
+    expect(screen.getByTestId('xp-missao')).toHaveTextContent('+40 XP');
+    expect(screen.getByRole('button', { name: 'Começar jam' })).toBeInTheDocument();
+
+    await waitFor(async () => {
+      const ts = await listarTentativas(abrirBanco(), { exercicio: 'jam:escala' });
+      expect(ts.at(-1)).toMatchObject({
+        alvo: 'pentatonica-menor-blues-a',
+        acerto: true,
+        resposta: '100%',
+      });
+    });
+  });
+
+  it('na sessão (fixo): sem escolher missão, e "Continuar" devolve o resultado', async () => {
+    const aoTerminar = vi.fn();
+    render(<JamPagina fixo={{ missao: 'espaco-blues-e' }} aoTerminar={aoTerminar} />);
+    expect(screen.queryByRole('heading', { level: 1 })).not.toBeInTheDocument();
+    expect(screen.queryByRole('combobox', { name: /Missão/ })).not.toBeInTheDocument();
+    expect(screen.getByRole('combobox', { name: /Tom/ })).toHaveValue('E');
+    fireEvent.click(screen.getByRole('button', { name: 'Começar jam' }));
+    await screen.findByRole('button', { name: 'Parar' });
+    fireEvent.click(screen.getByRole('button', { name: 'Parar' }));
+    expect(await screen.findByTestId('resultado-missao')).toHaveTextContent(
+      'Ainda não foi desta vez · 0%',
+    );
+    expect(screen.getByTestId('xp-missao')).toHaveTextContent('+15 XP');
+    fireEvent.click(screen.getByRole('button', { name: 'Continuar' }));
+    expect(aoTerminar).toHaveBeenCalledWith({ passou: false, pontuacao: 0 });
   });
 });

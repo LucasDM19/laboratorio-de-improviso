@@ -40,7 +40,7 @@ function Inicio() {
       </p>
       <p>
         <a className="chamada" href="#/sessao">
-          Começar a sessão de hoje (10 min)
+          Começar a sessão de hoje (15 min)
         </a>
       </p>
       <InstalarApp />

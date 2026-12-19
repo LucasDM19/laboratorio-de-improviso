@@ -50,3 +50,39 @@ test('jam: a base toca, o app ouve o Lá do microfone simulado e resume', async 
     await navegador.close();
   }
 });
+
+test('jam: missão com microfone simulado termina com pontuação explicada', async ({
+  baseURL,
+  browserName,
+}, info) => {
+  test.skip(
+    browserName !== 'chromium' || info.project.name !== 'chromium',
+    'só no Chromium desktop',
+  );
+  const navegador = await chromium.launch({
+    ...(info.project.use.channel ? { channel: info.project.use.channel } : {}),
+    args: [
+      '--use-fake-ui-for-media-stream',
+      '--use-fake-device-for-media-stream',
+      `--use-file-for-fake-audio-capture=${audioLa2}`,
+      '--autoplay-policy=no-user-gesture-required',
+    ],
+  });
+  try {
+    const page = await navegador.newPage();
+    await page.goto(`${baseURL}/#/jam`);
+    await page.getByRole('combobox', { name: /Missão/ }).selectOption('pentatonica-menor-blues-a');
+    await expect(page.getByTestId('missao')).toContainText('Só a pentatônica menor');
+    await page.getByRole('slider', { name: /Andamento/ }).fill('180');
+    await page.getByRole('button', { name: 'Começar jam' }).click();
+    await expect(page.getByTestId('ultima-nota')).toHaveText(/Você tocou A2/, {
+      timeout: 10_000,
+    });
+    await page.getByRole('button', { name: 'Parar' }).click();
+    // O Lá está na pentatônica menor de Lá: tudo dentro da escala.
+    await expect(page.getByTestId('resultado-missao')).toContainText('Missão cumprida! · 100%');
+    await expect(page.getByTestId('xp-missao')).toHaveText('+40 XP');
+  } finally {
+    await navegador.close();
+  }
+});
