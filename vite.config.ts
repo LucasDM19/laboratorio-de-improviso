@@ -11,7 +11,13 @@ export default defineConfig({
     include: ['src/**/*.test.{ts,tsx}'],
     coverage: {
       provider: 'v8',
-      include: ['src/core/**', 'src/exercises/**', 'src/content/**', 'src/storage/**'],
+      include: [
+        'src/core/**',
+        'src/exercises/**',
+        'src/content/**',
+        'src/storage/**',
+        'src/progress/**',
+      ],
       exclude: ['**/*.test.ts', '**/index.ts'],
       thresholds: { lines: 90, functions: 90, branches: 90, statements: 90 },
     },

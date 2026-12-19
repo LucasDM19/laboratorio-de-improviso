@@ -2,7 +2,13 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { tocarNota } from '../audio/engine/notaAvulsa';
 import { type Detector, iniciarDetector } from '../audio/input/detectorAltura';
 import { Estabilizador, type Quadro } from '../audio/input/estabilizador';
-import { nomeDoMidi, type PosicaoComGrau, posicoesDaClasse, posicoesDoConjunto } from '../core';
+import {
+  nomeDoMidi,
+  type PosicaoComGrau,
+  posicoesDaClasse,
+  posicoesDoConjunto,
+  solfejoDaClasse,
+} from '../core';
 import {
   avaliarArpejo,
   avaliarIntervalo,
@@ -17,6 +23,7 @@ import {
 import { abrirBanco, registrarTentativa } from '../storage';
 import { Braco } from '../ui/Braco';
 import { REGIOES } from './BracoPagina';
+import { carregarRevisao } from './revisao';
 
 const QUANTIDADE = 10;
 const TEMPO_LIMITE_MS = 20_000;
@@ -52,6 +59,12 @@ function respostaNoBraco(p: Pergunta): PosicaoComGrau[] {
   return posicoesDoConjunto({ notas: p.notas, graus: p.graus }, p.regiao);
 }
 
+function descreverItemBraco(tipo: TipoExercicio, item: string) {
+  if (tipo === 'nota') return solfejoDaClasse(item);
+  if (tipo === 'intervalo') return nomeDoIntervalo(item);
+  return item;
+}
+
 function mediana(valores: number[]) {
   if (valores.length === 0) return null;
   const v = [...valores].sort((a, b) => a - b);
@@ -72,6 +85,7 @@ export function TreinoBraco() {
     tom: 'certo' | 'errado' | 'dica';
   } | null>(null);
   const [resultados, setResultados] = useState<Resultado[]>([]);
+  const [revisar, setRevisar] = useState<string[]>([]);
   const [microfone, setMicrofone] = useState<'desligado' | 'ligado' | 'erro'>('desligado');
   const inicio = useRef(0);
   const caminho = useRef<number[]>([]);
@@ -85,8 +99,12 @@ export function TreinoBraco() {
   const terminou = perguntas.length > 0 && resultados.length === perguntas.length;
   const { casaMin, casaMax } = REGIOES[regiao];
 
-  function comecar() {
-    setPerguntas(gerarPerguntas(tipo, QUANTIDADE, Date.now() >>> 0, { casaMin, casaMax }));
+  async function comecar() {
+    const { ponderar, revisar: vencidos } = await carregarRevisao(banco, `braco:${tipo}`);
+    setRevisar(vencidos);
+    setPerguntas(
+      gerarPerguntas(tipo, QUANTIDADE, Date.now() >>> 0, { casaMin, casaMax }, ponderar),
+    );
     setIndice(0);
     setResultados([]);
     novaPergunta();
@@ -224,7 +242,7 @@ export function TreinoBraco() {
             ))}
           </select>
         </label>
-        <button type="button" onClick={comecar}>
+        <button type="button" onClick={() => void comecar()}>
           {terminou ? 'Treinar de novo' : 'Começar'}
         </button>
       </fieldset>
@@ -251,6 +269,12 @@ export function TreinoBraco() {
           <p className="placar-mini">
             Pergunta {indice + 1} de {perguntas.length} · {acertos} acerto{acertos === 1 ? '' : 's'}
           </p>
+          {indice === 0 && revisar.length > 0 && (
+            <p className="revisao" data-testid="revisao">
+              Voltam mais vezes nesta rodada, porque você errou antes:{' '}
+              {revisar.map((r) => descreverItemBraco(tipo, r)).join(', ')}.
+            </p>
+          )}
           <h2 id="enunciado" data-testid="enunciado">
             {pergunta.enunciado}
           </h2>

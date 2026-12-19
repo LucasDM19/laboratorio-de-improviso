@@ -13,3 +13,24 @@ export function criarAleatorio(seed: number): () => number {
 export function inteiroEntre(aleatorio: () => number, min: number, max: number): number {
   return min + Math.floor(aleatorio() * (max - min + 1));
 }
+
+/**
+ * Escolhe um item com probabilidade proporcional ao peso. Com pesos iguais, dá o mesmo
+ * resultado que sortear um índice com `inteiroEntre` (consome um único número aleatório).
+ */
+export function escolherPonderado<T>(
+  aleatorio: () => number,
+  itens: readonly T[],
+  peso: (item: T) => number = () => 1,
+): T {
+  if (itens.length === 0) throw new Error('Nada para escolher');
+  const pesos = itens.map((i) => Math.max(0, peso(i)));
+  const total = pesos.reduce((a, b) => a + b, 0);
+  if (total <= 0) return itens[Math.floor(aleatorio() * itens.length)] as T;
+  let alvo = aleatorio() * total;
+  for (let i = 0; i < itens.length; i++) {
+    alvo -= pesos[i] as number;
+    if (alvo < 0) return itens[i] as T;
+  }
+  return itens[itens.length - 1] as T;
+}

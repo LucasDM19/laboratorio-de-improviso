@@ -318,3 +318,8 @@ fieldset.opcoes {
   padding: 0;
   min-width: 0;
 }
+.revisao {
+  font-size: 0.9rem;
+  border-left: 4px solid #7c3aed;
+  padding-left: 0.6rem;
+}

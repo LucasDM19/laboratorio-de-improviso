@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { tocarNotas } from '../audio/engine/piano';
+import { prepararAudio, tocarNotas } from '../audio/engine/piano';
 import { type Detector, iniciarDetector } from '../audio/input/detectorAltura';
 import { Estabilizador, type Quadro } from '../audio/input/estabilizador';
 import { nomeDoMidi, solfejoDaClasse } from '../core';
@@ -16,6 +16,7 @@ import {
   type TipoOuvido,
 } from '../exercises/ouvido';
 import { abrirBanco, registrarTentativa } from '../storage';
+import { carregarRevisao } from './revisao';
 
 const QUANTIDADE = 10;
 const TEMPO_LIMITE_MS = 30_000;
@@ -54,6 +55,7 @@ export function OuvidoPagina() {
     tom: 'certo' | 'errado' | 'dica';
   } | null>(null);
   const [acertos, setAcertos] = useState<boolean[]>([]);
+  const [revisar, setRevisar] = useState<string[]>([]);
   const [microfone, setMicrofone] = useState<'desligado' | 'ligado' | 'erro'>('desligado');
   const inicio = useRef(0);
   const caminho = useRef<number[]>([]);
@@ -75,8 +77,11 @@ export function OuvidoPagina() {
     if (p) tocar(p);
   }
 
-  function comecar() {
-    const novas = gerarPerguntasOuvido(tipo, QUANTIDADE, Date.now() >>> 0, nivel);
+  async function comecar() {
+    prepararAudio();
+    const { ponderar, revisar: vencidos } = await carregarRevisao(banco, `ouvido:${tipo}`);
+    setRevisar(vencidos);
+    const novas = gerarPerguntasOuvido(tipo, QUANTIDADE, Date.now() >>> 0, nivel, ponderar);
     setPerguntas(novas);
     setIndice(0);
     setAcertos([]);
@@ -189,7 +194,7 @@ export function OuvidoPagina() {
             </select>
           </label>
         )}
-        <button type="button" onClick={comecar}>
+        <button type="button" onClick={() => void comecar()}>
           {terminou ? 'Treinar de novo' : 'Começar'}
         </button>
       </fieldset>
@@ -199,6 +204,12 @@ export function OuvidoPagina() {
           <p className="placar-mini">
             Pergunta {indice + 1} de {perguntas.length} · {total} acerto{total === 1 ? '' : 's'}
           </p>
+          {indice === 0 && revisar.length > 0 && (
+            <p className="revisao" data-testid="revisao">
+              Voltam mais vezes nesta rodada, porque você errou antes:{' '}
+              {revisar.map((r) => nomeDaResposta(pergunta, r)).join(', ')}.
+            </p>
+          )}
           <h2 id="pergunta-ouvido">
             {intervalos ? 'Que intervalo é este?' : 'Que acorde é este?'}
           </h2>
