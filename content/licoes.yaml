@@ -1,0 +1,292 @@
+# Lições da trilha de improviso, níveis 1 a 3 (issue #48). Cada lição tem um texto curto, escrito
+# para o app (nada copiado do Open Music Theory), a seção do OMT2 para ler mais (chave de
+# content/fontes.yaml) e uma prática que conclui a lição: um treino de braço ou de ouvido com meta
+# de acertos, ou uma missão de jam (content/missoes.yaml) cumprida.
+# Validado por src/content/licoes.ts.
+licoes:
+  # Nível 1: pentatônica e blues de 12 compassos
+  - id: notas-da-posicao-v
+    nivel: 1
+    titulo: "Antes de tudo: as notas da posição V"
+    fonte: harmonia-pentatonica
+    texto:
+      - "Improvisar é escolher notas de propósito. Para isso, primeiro você precisa saber onde elas estão. A posição V (casas 5 a 8) é onde mora a caixinha mais usada da pentatônica de Lá, então vale começar por ela."
+      - "Não tente decorar o braço inteiro. Domine uma região pequena e vá aumentando: quatro casas bem conhecidas valem mais que doze mais ou menos."
+    passos:
+      - "Ache cada nota pedida dentro das casas 5 a 8."
+      - "Diga o nome da nota em voz alta enquanto toca."
+    pratica:
+      tipo: braco
+      exercicio: nota
+      regiao: v
+      quantidade: 10
+      meta: 0.8
+
+  - id: pentatonica-menor
+    nivel: 1
+    titulo: "A caixinha da pentatônica menor"
+    fonte: harmonia-pentatonica
+    texto:
+      - "A pentatônica menor tem cinco notas: em Lá, A C D E G. Ela não tem as notas que mais brigam com os acordes do blues, por isso quase tudo que você tocar com ela soa bem."
+      - "Esse é o ponto de partida do improviso, não o ponto de chegada. Nas próximas lições você vai aprender a escolher, dentro dela, as notas que combinam com cada acorde."
+    passos:
+      - "Toque a caixinha subindo e descendo, devagar, com a base."
+      - "Depois improvise só com essas cinco notas, sem pressa."
+    pratica:
+      tipo: jam
+      missao: pentatonica-menor-blues-a
+
+  - id: um-acorde-de-cada-vez
+    nivel: 1
+    titulo: "Um acorde de cada vez: o A7"
+    fonte: harmonia-blues
+    texto:
+      - "No blues, os acordes são de sétima (A7, D7, E7). O A7 tem quatro notas: A (1), C# (3), E (5) e G (b7). Repare que o C# não está na pentatônica menor: é ele que dá o som de A7."
+      - "Antes de lidar com trocas, fique num acorde só e procure as notas dele no braço. Com o mapa fixo, a escala fica parada e as notas do acorde acendem por cima."
+    passos:
+      - "Ache o Lá e o Dó# na posição V."
+      - "Em cada compasso, encoste em pelo menos uma nota do A7."
+    pratica:
+      tipo: jam
+      missao: um-acorde-a7
+
+  - id: duas-trocas
+    nivel: 1
+    titulo: "A primeira troca: A7 e D7"
+    fonte: esquemas-blues
+    texto:
+      - "O blues de 12 compassos usa três acordes: I7, IV7 e V7. Em Lá, A7, D7 e E7. A troca mais comum é entre o I e o IV, então vamos treinar só ela, com 4 compassos de cada acorde."
+      - "O segredo é se preparar: quando a contagem 4, 3, 2, 1 aparecer, já olhe para as notas do próximo acorde."
+    passos:
+      - "Toque uma nota do A7 em cada compasso dele."
+      - "Na contagem, mire numa nota do D7 (D, F#, A ou C)."
+    pratica:
+      tipo: jam
+      missao: dois-acordes-uma-nota
+
+  - id: pergunta-e-resposta
+    nivel: 1
+    titulo: "Pergunta e resposta: deixe espaço"
+    fonte: melodia-blues
+    texto:
+      - "As melodias de blues conversam: uma frase pergunta, outra responde, e entre elas há silêncio. Quem toca sem parar soa como quem fala sem respirar."
+      - "Pense em frases curtas, de até 2 compassos, e descanse pelo menos 1 compasso entre elas. O silêncio deixa a base aparecer e dá tempo de pensar na próxima frase."
+    passos:
+      - "Toque uma frase curta e pare."
+      - "Responda com outra frase parecida, mas terminando diferente."
+    pratica:
+      tipo: jam
+      missao: espaco-blues-e
+
+  - id: pentatonica-maior
+    nivel: 1
+    titulo: "A pentatônica maior: o lado alegre"
+    fonte: harmonia-pentatonica
+    texto:
+      - "A pentatônica maior tem o mesmo desenho da menor, só que pensando em outra nota como casa. A de Sol (G A B D E) usa as mesmas notas da de Mi menor."
+      - "Sobre uma progressão pop em tom maior, ela soa aberta e alegre, sem o sabor de blues da menor."
+    passos:
+      - "Ache a caixinha de Mi menor e pense em Sol como a nota principal."
+      - "Termine as frases em Sol para sentir a diferença."
+    pratica:
+      tipo: jam
+      missao: pentatonica-maior-rock-g
+
+  # Nível 2: notas do acorde (arpejos de tríades) sobre I–IV–V
+  - id: intervalos-no-braco
+    nivel: 2
+    titulo: "Intervalos no braço: medir distâncias"
+    fonte: intervalos
+    texto:
+      - "Um intervalo é a distância entre duas notas. Saber os desenhos dos intervalos no braço (3ª maior, 5ª justa, oitava) é o que permite achar as notas de um acorde a partir da fundamental."
+      - "Partindo da fundamental, a 3ª maior fica na corda vizinha mais aguda, uma casa para trás (na direção da cabeça do braço). A 5ª justa fica na mesma corda vizinha, duas casas para a frente. Entre a 3ª e a 2ª corda, os desenhos andam uma casa para a frente."
+    passos:
+      - "A partir da nota dada, ache o intervalo pedido."
+      - "Repare que o desenho se repete em qualquer região."
+    pratica:
+      tipo: braco
+      exercicio: intervalo
+      regiao: v
+      quantidade: 10
+      meta: 0.8
+
+  - id: ouvir-intervalos
+    nivel: 2
+    titulo: "Ouvir intervalos: 3ª, 5ª e oitava"
+    fonte: intervalos
+    texto:
+      - "Improvisar também é ouvir: reconhecer pelo som o que você está tocando. Comece pelos intervalos que formam os acordes: 3ª menor, 3ª maior, 5ª justa e oitava."
+      - "A 3ª maior soa alegre e a 3ª menor, mais triste. A 5ª soa vazia e firme, e a oitava, como a mesma nota mais aguda."
+    passos:
+      - "Ouça, cante baixinho e só depois responda."
+      - "Se errar, ouça de novo comparando com a resposta certa."
+    pratica:
+      tipo: ouvido
+      exercicio: intervalo-melodico
+      nivel: 1
+      quantidade: 10
+      meta: 0.8
+
+  - id: triades-no-braco
+    nivel: 2
+    titulo: "Tríades: 1, 3 e 5"
+    fonte: triades
+    texto:
+      - "Uma tríade tem três notas: fundamental (1), 3ª e 5ª. Na maior a 3ª é maior, e na menor ela é menor. Tocar essas notas uma de cada vez é tocar um arpejo."
+      - "Os arpejos são a ponte entre a escala e o acorde: quando você sabe o arpejo, sabe quais notas da escala combinam com aquele acorde."
+    passos:
+      - "Toque o arpejo pedido, uma nota de cada vez, na ordem."
+      - "Use o desenho dos intervalos da lição anterior."
+    pratica:
+      tipo: braco
+      exercicio: arpejo
+      regiao: v
+      quantidade: 8
+      meta: 0.75
+
+  - id: ouvir-maior-e-menor
+    nivel: 2
+    titulo: "Ouvir acordes maiores e menores"
+    fonte: triades
+    texto:
+      - "Os acordes maiores e menores diferem em uma única nota: a 3ª. Treinar o ouvido para essa diferença ajuda a perceber, durante a jam, quando o acorde mudou de cor."
+      - "Os diminutos soam tensos e os aumentados, como se estivessem flutuando. Aparecem menos, mas é bom reconhecê-los."
+    passos:
+      - "Ouça o acorde e decida: maior, menor, diminuto ou aumentado."
+    pratica:
+      tipo: ouvido
+      exercicio: triades
+      nivel: 1
+      quantidade: 10
+      meta: 0.8
+
+  - id: nota-comum
+    nivel: 2
+    titulo: "A nota que serve nos dois acordes"
+    fonte: harmonia-blues
+    texto:
+      - 'Dois acordes vizinhos quase sempre têm alguma nota em comum. Do A7 para o D7, é o Lá. Segurar essa nota enquanto o acorde muda é um jeito simples de soar "dentro" na troca.'
+      - "No braço, as notas comuns ganham um anel dourado no compasso antes da troca."
+    passos:
+      - "Perto de cada troca, toque o Lá (ou outra nota com anel dourado)."
+      - "Deixe a nota soar enquanto o acorde muda."
+    pratica:
+      tipo: jam
+      missao: nota-comum-a7-d7
+
+  - id: a-terca-muda-tudo
+    nivel: 2
+    titulo: "A 3ª muda tudo"
+    fonte: harmonia-blues
+    texto:
+      - 'A 3ª é a nota que diz qual é o acorde. Tocar a 3ª do acorde novo bem na troca faz a melodia "desenhar" a harmonia: dá para ouvir a troca mesmo sem a base.'
+      - "No blues em Lá: C# no A7, F# no D7 e G# no E7. Repare que do G (b7 do A7) para o F# (3ª do D7) é só meio tom."
+    passos:
+      - "Ache a 3ª do próximo acorde antes da troca."
+      - "Toque-a nos dois primeiros tempos do acorde novo."
+    pratica:
+      tipo: jam
+      missao: terca-na-troca-blues-a
+
+  - id: final-de-frase
+    nivel: 2
+    titulo: "Onde terminar a frase"
+    fonte: melodia-blues
+    texto:
+      - "O fim da frase é o que mais fica no ouvido. Terminar na fundamental ou na 5ª do acorde da vez soa resolvido. Terminar numa nota de fora soa como pergunta sem resposta."
+      - "Isso não quer dizer tocar só essas notas: passe por qualquer nota da escala, mas pouse numa nota firme."
+    passos:
+      - "Antes de terminar, olhe onde estão o 1 e o 5 do acorde atual."
+      - "Pare em uma delas e deixe soar."
+    pratica:
+      tipo: jam
+      missao: final-tonica-quinta-blues-a
+
+  # Nível 3: escala maior e campo harmônico
+  - id: escala-maior
+    nivel: 3
+    titulo: "A escala maior e seus graus"
+    fonte: escalas-maiores
+    texto:
+      - "A escala maior tem sete notas, numeradas de 1 a 7 (os graus). É a base do campo harmônico: os acordes de um tom maior são montados empilhando 3ªs com as notas da escala."
+      - "Ouvir intervalos maiores e menores dentro da escala (3ª, 4ª, 5ª e 6ª) ajuda a reconhecer os graus pelo som."
+    passos:
+      - "Ouça cada intervalo e relacione com os graus da escala."
+    pratica:
+      tipo: ouvido
+      exercicio: intervalo-melodico
+      nivel: 2
+      quantidade: 10
+      meta: 0.8
+
+  - id: campo-harmonico
+    nivel: 3
+    titulo: "Campo harmônico: um acorde em cada grau"
+    fonte: triades
+    texto:
+      - "Em Dó maior, os acordes do campo são C, Dm, Em, F, G, Am e Bdim. A progressão pop I–V–vi–IV (C, G, Am, F) usa quatro deles."
+      - "Como todos vêm da mesma escala, a escala maior serve em todos. A diferença está em onde você pousa: em cada acorde, as notas firmes são o 1, a 3 e a 5 dele."
+    passos:
+      - "Improvise com a escala de Dó maior."
+      - "Termine cada frase numa nota do acorde da vez (1, 3 ou 5)."
+    pratica:
+      tipo: jam
+      missao: final-notas-do-acorde-rock-c
+
+  - id: cifras-e-tetrades
+    nivel: 3
+    titulo: "Cifras e acordes de sétima"
+    fonte: cifras
+    texto:
+      - "A cifra diz o acorde em poucas letras: C é Dó maior, Cm é menor, C7 tem 7ª menor, Cmaj7 tem 7ª maior e Cm7 é menor com 7ª menor. Na bossa e no jazz quase todo acorde tem 7ª."
+      - "Cada tipo tem um som próprio: o maj7 é suave, o 7 pede resolução e o m7 é macio e escuro."
+    passos:
+      - "Ouça e reconheça o tipo do acorde de sétima."
+    pratica:
+      tipo: ouvido
+      exercicio: tetrades
+      nivel: 1
+      quantidade: 10
+      meta: 0.7
+
+  - id: motivo
+    nivel: 3
+    titulo: "Motivo: repetir e variar"
+    fonte: melodia-e-fraseado
+    texto:
+      - "Um bom solo não é uma sequência de notas soltas: ele desenvolve ideias. O jeito mais simples é criar um motivo curto (3 notas) e repeti-lo mudando o ritmo."
+      - "Quem ouve reconhece a ideia e acompanha a variação. Você também ganha tempo para pensar."
+    passos:
+      - "Escolha 3 notas e toque sempre as mesmas no começo da frase."
+      - "Mude onde cada nota cai: mais rápido, mais longo, no contratempo."
+    pratica:
+      tipo: jam
+      missao: motivo-blues-a
+
+  - id: tercas-na-bossa
+    nivel: 3
+    titulo: "As 3ªs na bossa"
+    fonte: cifras
+    texto:
+      - "Na bossa os acordes mudam a cada compasso, e a 3ª de cada um é o melhor alvo. No ii–V (Dm7 para G7), a 7ª do Dm7 (Dó) desce meio tom e vira a 3ª do G7 (Si)."
+      - "Esse caminho curto entre as notas-guia é o que faz as melodias de jazz e bossa soarem tão ligadas à harmonia."
+    passos:
+      - "Ache a 3ª de cada acorde da forma."
+      - "Na troca, ande o mínimo possível até a 3ª nova."
+    pratica:
+      tipo: jam
+      missao: terca-na-troca-bossa-c
+
+  - id: tercas-e-setimas
+    nivel: 3
+    titulo: "A cor do acorde: 3ªs e 7ªs"
+    fonte: tetrades
+    texto:
+      - 'Nos acordes de sétima, a 3ª e a 7ª são as notas que dão a cor. A fundamental e a 5ª, o baixo e o piano já tocam. Terminar as frases nelas soa sofisticado e muito "dentro".'
+      - "Em Cmaj7, Mi e Si; em Dm7, Fá e Dó; em G7, Si e Fá."
+    passos:
+      - "Antes de terminar a frase, ache a 3ª e a 7ª do acorde atual."
+      - "Pouse numa delas."
+    pratica:
+      tipo: jam
+      missao: final-terca-setima-bossa-c

@@ -11,10 +11,12 @@ import { ProgressoPagina } from './ProgressoPagina';
 import { SessaoPagina } from './SessaoPagina';
 import { TesteMicrofone } from './TesteMicrofone';
 import { TreinoBraco } from './TreinoBraco';
+import { TrilhaPagina } from './TrilhaPagina';
 
 const ROTAS = {
   inicio: { hash: '#/', titulo: 'Início' },
   sessao: { hash: '#/sessao', titulo: 'Sessão de hoje' },
+  trilha: { hash: '#/trilha', titulo: 'Trilha' },
   'teste-microfone': { hash: '#/teste-microfone', titulo: 'Teste do microfone' },
   braco: { hash: '#/braco', titulo: 'Explorar o braço' },
   'treino-braco': { hash: '#/treino-braco', titulo: 'Treinar o braço' },
@@ -27,9 +29,14 @@ const ROTAS = {
 type Rota = keyof typeof ROTAS;
 
 function rotaAtual(): Rota {
-  const achada = (Object.keys(ROTAS) as Rota[]).find((r) => ROTAS[r].hash === window.location.hash);
+  const hash = window.location.hash;
+  // #/trilha/<lição> abre uma lição da trilha.
+  if (hash.startsWith('#/trilha/')) return 'trilha';
+  const achada = (Object.keys(ROTAS) as Rota[]).find((r) => ROTAS[r].hash === hash);
   return achada ?? 'inicio';
 }
+
+const licaoDoHash = () => window.location.hash.match(/^#\/trilha\/([a-z0-9-]+)$/)?.[1];
 
 function Inicio() {
   const exemplo = intervalBetween('A', 'C#');
@@ -44,6 +51,10 @@ function Inicio() {
         <a className="chamada" href="#/sessao">
           Começar a sessão de hoje (15 min)
         </a>
+      </p>
+      <p>
+        Ou siga a <a href="#/trilha">trilha de improviso</a>: lições curtas, em ordem, cada uma com
+        uma prática.
       </p>
       <InstalarApp />
       <ul>
@@ -78,8 +89,13 @@ function Inicio() {
 
 export function App() {
   const [rota, setRota] = useState<Rota>(rotaAtual);
+  const [licao, setLicao] = useState(licaoDoHash);
   useEffect(() => {
-    const aoMudar = () => setRota(rotaAtual());
+    const aoMudar = () => {
+      setRota(rotaAtual());
+      setLicao(licaoDoHash());
+      window.scrollTo?.(0, 0);
+    };
     window.addEventListener('hashchange', aoMudar);
     return () => window.removeEventListener('hashchange', aoMudar);
   }, []);
@@ -99,6 +115,8 @@ export function App() {
           <TesteMicrofone />
         ) : rota === 'sessao' ? (
           <SessaoPagina />
+        ) : rota === 'trilha' ? (
+          <TrilhaPagina licaoId={licao} />
         ) : rota === 'jam' ? (
           <JamPagina />
         ) : rota === 'diario' ? (

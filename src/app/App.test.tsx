@@ -1,4 +1,5 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import 'fake-indexeddb/auto';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { App } from './App';
 
@@ -11,6 +12,21 @@ describe('App', () => {
     render(<App />);
     expect(screen.getByRole('heading', { name: 'Laboratório de Improviso' })).toBeInTheDocument();
     expect(screen.getByTestId('intervalo-exemplo')).toHaveTextContent('3ª maior');
+  });
+
+  it('abre a trilha e uma lição pelo endereço, e acompanha a troca de endereço', () => {
+    window.location.hash = '#/trilha';
+    render(<App />);
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Trilha de improviso');
+    expect(screen.getByRole('link', { name: 'Trilha' })).toHaveAttribute('aria-current', 'page');
+    act(() => {
+      window.location.hash = '#/trilha/pentatonica-menor';
+      window.dispatchEvent(new HashChangeEvent('hashchange'));
+    });
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(
+      'A caixinha da pentatônica menor',
+    );
+    expect(screen.getByRole('link', { name: 'Trilha' })).toHaveAttribute('aria-current', 'page');
   });
 
   it('abre a página do teste do microfone pela rota', () => {

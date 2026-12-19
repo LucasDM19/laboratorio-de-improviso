@@ -563,3 +563,24 @@ button.perigo {
   font-size: 0.9rem;
   opacity: 0.8;
 }
+
+/* Trilha (issue #48) */
+.nivel-trilha progress {
+  width: 100%;
+  max-width: 24rem;
+}
+.licoes li {
+  margin: 0.3rem 0;
+}
+.licoes li.feita a {
+  opacity: 0.8;
+}
+.selo {
+  font-size: 0.85rem;
+  color: #15803d;
+}
+.pratica-licao {
+  margin-top: 1.5rem;
+  padding-top: 0.5rem;
+  border-top: 1px solid color-mix(in srgb, currentColor 25%, transparent);
+}

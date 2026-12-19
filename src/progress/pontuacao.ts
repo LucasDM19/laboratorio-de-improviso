@@ -64,7 +64,11 @@ export const XP_ERRO = 3;
 export const XP_MISSAO_CUMPRIDA = 40;
 export const XP_MISSAO_TENTADA = 15;
 
+/** Concluir uma lição da trilha (issue #48): a prática já deu XP; este é o bônus da lição. */
+export const XP_LICAO = 25;
+
 export function xpDaTentativa(t: Pick<TentativaParaRevisao, 'acerto' | 'exercicio'>): number {
+  if (t.exercicio === 'licao') return t.acerto ? XP_LICAO : 0;
   if (t.exercicio.startsWith('jam:')) return t.acerto ? XP_MISSAO_CUMPRIDA : XP_MISSAO_TENTADA;
   return t.acerto ? XP_ACERTO : XP_ERRO;
 }
@@ -185,7 +189,10 @@ export function resumirProgresso(
       itensVistos: estados.length,
     };
   });
-  const contadas = tentativas.filter((t) => habilidadeDoExercicio(t.exercicio) !== null);
+  // As lições concluídas não são de uma habilidade só, mas contam no XP e na sequência de dias.
+  const contadas = tentativas.filter(
+    (t) => habilidadeDoExercicio(t.exercicio) !== null || t.exercicio === 'licao',
+  );
   return {
     xpTotal: contadas.reduce((s, t) => s + xpDaTentativa(t), 0),
     xpHoje: contadas
