@@ -22,6 +22,8 @@ export interface OpcoesBase {
   shuffle: boolean;
   /** Chamado no instante em que cada compasso começa a soar (sincronizado com a tela). */
   aoCompasso?: (indice: number) => void;
+  /** Chamado a cada tempo (semínima) que soa, com o compasso e o tempo dentro dele (0 a 3). */
+  aoTempo?: (indice: number, tempo: number) => void;
 }
 
 const SWING_SHUFFLE = 0.66; // colcheias em quiáltera, o "balanço" do blues
@@ -45,6 +47,7 @@ export class MotorDeBase {
     bpm,
     shuffle,
     aoCompasso,
+    aoTempo,
   }: OpcoesBase): Promise<void> {
     await Tone.start();
     this.parar();
@@ -81,8 +84,16 @@ export class MotorDeBase {
       if (e.baixo) inst.baixo(e.baixo, tempo, this.estilo === 'bossa' ? '4n' : '8n');
       if (e.acorde.length) inst.acorde(e.acorde, tempo);
 
-      if (this.passo % PASSOS_POR_COMPASSO === 0 && aoCompasso) {
-        Tone.getDraw().schedule(() => aoCompasso(indice), tempo);
+      // A tela acompanha o que se OUVE: o desenho vai para o instante do evento mais a latência
+      // de saída (no celular, com fone Bluetooth, passa de 0,2 s).
+      const naTela = tempo + this.latenciaDeSaidaS();
+      const passoNoCompasso = this.passo % PASSOS_POR_COMPASSO;
+      if (passoNoCompasso === 0 && aoCompasso) {
+        Tone.getDraw().schedule(() => aoCompasso(indice), naTela);
+      }
+      if (passoNoCompasso % 2 === 0 && aoTempo) {
+        const t = passoNoCompasso / 2;
+        Tone.getDraw().schedule(() => aoTempo(indice, t), naTela);
       }
       this.passo++;
     }, '8n');
