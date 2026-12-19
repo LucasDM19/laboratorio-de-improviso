@@ -45,9 +45,15 @@ function solfejoDoMidi(midi: number) {
   return solfejoDaClasse(nomeDoMidi(midi).replace(/-?\d+$/, ''));
 }
 
-export function OuvidoPagina() {
-  const [tipo, setTipo] = useState<TipoOuvido>('intervalo-melodico');
-  const [nivel, setNivel] = useState<NivelOuvido>(1);
+export interface PropsOuvidoPagina {
+  /** Na "Sessão de hoje": exercício já escolhido, sem os controles. */
+  fixo?: { tipo: TipoOuvido; nivel: NivelOuvido; quantidade: number };
+  aoTerminar?: (resultado: { acertos: number; total: number }) => void;
+}
+
+export function OuvidoPagina({ fixo, aoTerminar }: PropsOuvidoPagina = {}) {
+  const [tipo, setTipo] = useState<TipoOuvido>(fixo?.tipo ?? 'intervalo-melodico');
+  const [nivel, setNivel] = useState<NivelOuvido>(fixo?.nivel ?? 1);
   const [perguntas, setPerguntas] = useState<PerguntaOuvido[]>([]);
   const [indice, setIndice] = useState(0);
   const [resposta, setResposta] = useState<string | null>(null);
@@ -82,7 +88,13 @@ export function OuvidoPagina() {
     prepararAudio();
     const { ponderar, revisar: vencidos } = await carregarRevisao(banco, `ouvido:${tipo}`);
     setRevisar(vencidos);
-    const novas = gerarPerguntasOuvido(tipo, QUANTIDADE, Date.now() >>> 0, nivel, ponderar);
+    const novas = gerarPerguntasOuvido(
+      tipo,
+      fixo?.quantidade ?? QUANTIDADE,
+      Date.now() >>> 0,
+      nivel,
+      ponderar,
+    );
     setPerguntas(novas);
     setIndice(0);
     setAcertos([]);
@@ -165,40 +177,58 @@ export function OuvidoPagina() {
 
   return (
     <>
-      <h1>Treinar o ouvido</h1>
-      <p>
-        Ouça e diga o que é. Nos intervalos, você também pode responder tocando a nota de cima na
-        guitarra, com o microfone ligado: é o que mais ajuda a improvisar de ouvido.
-      </p>
+      {!fixo && (
+        <>
+          <h1>Treinar o ouvido</h1>
+          <p>
+            Ouça e diga o que é. Nos intervalos, você também pode responder tocando a nota de cima
+            na guitarra, com o microfone ligado: é o que mais ajuda a improvisar de ouvido.
+          </p>
+        </>
+      )}
 
-      <fieldset className="controles" disabled={emAndamento}>
-        <legend>Exercício</legend>
-        <label>
-          Tipo{' '}
-          <select value={tipo} onChange={(e) => setTipo(e.target.value as TipoOuvido)}>
-            {(Object.keys(TIPOS) as TipoOuvido[]).map((t) => (
-              <option key={t} value={t}>
-                {TIPOS[t]}
-              </option>
-            ))}
-          </select>
-        </label>
-        {(tipo === 'intervalo-melodico' || tipo === 'intervalo-harmonico') && (
+      {fixo ? (
+        !emAndamento &&
+        !terminou && (
+          <p>
+            <button type="button" onClick={() => void comecar()}>
+              Começar esta etapa
+            </button>
+          </p>
+        )
+      ) : (
+        <fieldset className="controles" disabled={emAndamento}>
+          <legend>Exercício</legend>
           <label>
-            Nível{' '}
-            <select value={nivel} onChange={(e) => setNivel(Number(e.target.value) as NivelOuvido)}>
-              {([1, 2, 3] as NivelOuvido[]).map((n) => (
-                <option key={n} value={n}>
-                  {NIVEIS[n]}
+            Tipo{' '}
+            <select value={tipo} onChange={(e) => setTipo(e.target.value as TipoOuvido)}>
+              {(Object.keys(TIPOS) as TipoOuvido[]).map((t) => (
+                <option key={t} value={t}>
+                  {TIPOS[t]}
                 </option>
               ))}
             </select>
           </label>
-        )}
-        <button type="button" onClick={() => void comecar()}>
-          {terminou ? 'Treinar de novo' : 'Começar'}
-        </button>
-      </fieldset>
+          {(tipo === 'intervalo-melodico' || tipo === 'intervalo-harmonico') && (
+            <label>
+              Nível{' '}
+              <select
+                value={nivel}
+                onChange={(e) => setNivel(Number(e.target.value) as NivelOuvido)}
+              >
+                {([1, 2, 3] as NivelOuvido[]).map((n) => (
+                  <option key={n} value={n}>
+                    {NIVEIS[n]}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+          <button type="button" onClick={() => void comecar()}>
+            {terminou ? 'Treinar de novo' : 'Começar'}
+          </button>
+        </fieldset>
+      )}
 
       {emAndamento && pergunta && (
         <section aria-labelledby="pergunta-ouvido">
@@ -289,10 +319,20 @@ export function OuvidoPagina() {
           <p data-testid="placar">
             {total} de {perguntas.length} certas
           </p>
-          <p data-testid="xp-rodada">
-            +{total * XP_ACERTO + (perguntas.length - total) * XP_ERRO} XP.{' '}
-            <a href="#/progresso">Ver seu progresso</a>
-          </p>
+          {aoTerminar ? (
+            <button
+              type="button"
+              ref={proxima}
+              onClick={() => aoTerminar({ acertos: total, total: perguntas.length })}
+            >
+              Continuar
+            </button>
+          ) : (
+            <p data-testid="xp-rodada">
+              +{total * XP_ACERTO + (perguntas.length - total) * XP_ERRO} XP.{' '}
+              <a href="#/progresso">Ver seu progresso</a>
+            </p>
+          )}
         </section>
       )}
     </>

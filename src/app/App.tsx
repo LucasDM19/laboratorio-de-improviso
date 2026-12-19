@@ -4,11 +4,13 @@ import { BaseBluesPagina } from './BaseBluesPagina';
 import { BracoPagina } from './BracoPagina';
 import { OuvidoPagina } from './OuvidoPagina';
 import { ProgressoPagina } from './ProgressoPagina';
+import { SessaoPagina } from './SessaoPagina';
 import { TesteMicrofone } from './TesteMicrofone';
 import { TreinoBraco } from './TreinoBraco';
 
 const ROTAS = {
   inicio: { hash: '#/', titulo: 'Início' },
+  sessao: { hash: '#/sessao', titulo: 'Sessão de hoje' },
   'teste-microfone': { hash: '#/teste-microfone', titulo: 'Teste do microfone' },
   braco: { hash: '#/braco', titulo: 'Explorar o braço' },
   'treino-braco': { hash: '#/treino-braco', titulo: 'Treinar o braço' },
@@ -31,6 +33,11 @@ function Inicio() {
       <p>
         Em construção. Exemplo do núcleo musical: de Lá para Dó sustenido há uma{' '}
         <strong data-testid="intervalo-exemplo">{exemplo.nomePt}</strong>.
+      </p>
+      <p>
+        <a className="chamada" href="#/sessao">
+          Começar a sessão de hoje (10 min)
+        </a>
       </p>
       <ul>
         <li>
@@ -76,6 +83,8 @@ export function App() {
       <main>
         {rota === 'teste-microfone' ? (
           <TesteMicrofone />
+        ) : rota === 'sessao' ? (
+          <SessaoPagina />
         ) : rota === 'progresso' ? (
           <ProgressoPagina />
         ) : rota === 'ouvido' ? (

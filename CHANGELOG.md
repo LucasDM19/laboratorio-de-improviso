@@ -10,6 +10,7 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/); 
 
 ### Adicionado
 
+- "Sessão de hoje" (#27): botão na página inicial que monta uma sessão de uns 10 minutos pelo seu histórico: aquecimento achando notas numa região que muda a cada dia, uma segunda etapa no braço (notas; a partir do nível 2, intervalos ou arpejos) e intervalos de ouvido no nível certo (sobe com 80% de acerto). No fim, acertos, XP ganho e sequência de dias.
 - Página "Seu progresso" (#26): XP (10 por acerto, 3 por erro, nada por velocidade), nível por habilidade (braço, intervalos, acordes), sequência de dias com um dia perdido perdoado a cada 7, mapa de domínio a partir da revisão espaçada, e botões para baixar e restaurar o backup em JSON. O fim de cada rodada mostra o XP ganho.
 - Revisão espaçada (#25): caixas de Leitner por item (nota, intervalo, cifra, tipo de acorde) calculadas a partir das tentativas guardadas. O que você erra volta mais vezes nos treinos do braço e do ouvido, e a rodada avisa o que está sendo revisado.
 - Página "Treinar o ouvido" (#24): intervalos melódicos e harmônicos em 3 níveis (começa com 3ªs, 5ª e oitava) e qualidade de tríades e tétrades, tocados com o piano gravado. Resposta clicando ou, nos intervalos, tocando a nota de cima na guitarra (nota errada pelo microfone vira dica). Cada resposta explica como reconhecer o som ("3ª maior: aberto e alegre, como o começo de 'Oh! When the Saints'") e fica guardada no aparelho.

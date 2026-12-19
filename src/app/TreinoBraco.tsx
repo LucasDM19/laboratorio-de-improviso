@@ -73,9 +73,15 @@ function mediana(valores: number[]) {
   return v.length % 2 ? (v[m] as number) : ((v[m - 1] as number) + (v[m] as number)) / 2;
 }
 
-export function TreinoBraco() {
-  const [tipo, setTipo] = useState<TipoExercicio>('nota');
-  const [regiao, setRegiao] = useState<ChaveRegiao>('v');
+export interface PropsTreinoBraco {
+  /** Na "Sessão de hoje": exercício já escolhido, sem os controles. */
+  fixo?: { tipo: TipoExercicio; regiao: ChaveRegiao; quantidade: number };
+  aoTerminar?: (resultado: { acertos: number; total: number }) => void;
+}
+
+export function TreinoBraco({ fixo, aoTerminar }: PropsTreinoBraco = {}) {
+  const [tipo, setTipo] = useState<TipoExercicio>(fixo?.tipo ?? 'nota');
+  const [regiao, setRegiao] = useState<ChaveRegiao>(fixo?.regiao ?? 'v');
   const [perguntas, setPerguntas] = useState<Pergunta[]>([]);
   const [indice, setIndice] = useState(0);
   const [passo, setPasso] = useState(0);
@@ -104,7 +110,13 @@ export function TreinoBraco() {
     const { ponderar, revisar: vencidos } = await carregarRevisao(banco, `braco:${tipo}`);
     setRevisar(vencidos);
     setPerguntas(
-      gerarPerguntas(tipo, QUANTIDADE, Date.now() >>> 0, { casaMin, casaMax }, ponderar),
+      gerarPerguntas(
+        tipo,
+        fixo?.quantidade ?? QUANTIDADE,
+        Date.now() >>> 0,
+        { casaMin, casaMax },
+        ponderar,
+      ),
     );
     setIndice(0);
     setResultados([]);
@@ -215,38 +227,53 @@ export function TreinoBraco() {
 
   return (
     <>
-      <h1>Treinar o braço</h1>
-      <p>
-        O app pede, você toca: na guitarra (com o microfone ligado) ou clicando no braço. Pelo
-        microfone, notas tocadas enquanto você procura não contam como erro.
-      </p>
+      {!fixo && (
+        <>
+          <h1>Treinar o braço</h1>
+          <p>
+            O app pede, você toca: na guitarra (com o microfone ligado) ou clicando no braço. Pelo
+            microfone, notas tocadas enquanto você procura não contam como erro.
+          </p>
+        </>
+      )}
 
-      <fieldset className="controles" disabled={emAndamento}>
-        <legend>Exercício</legend>
-        <label>
-          Tipo{' '}
-          <select value={tipo} onChange={(e) => setTipo(e.target.value as TipoExercicio)}>
-            {(Object.keys(TIPOS) as TipoExercicio[]).map((t) => (
-              <option key={t} value={t}>
-                {TIPOS[t]}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label>
-          Região{' '}
-          <select value={regiao} onChange={(e) => setRegiao(e.target.value as ChaveRegiao)}>
-            {(Object.keys(REGIOES) as ChaveRegiao[]).map((r) => (
-              <option key={r} value={r}>
-                {REGIOES[r].nome}
-              </option>
-            ))}
-          </select>
-        </label>
-        <button type="button" onClick={() => void comecar()}>
-          {terminou ? 'Treinar de novo' : 'Começar'}
-        </button>
-      </fieldset>
+      {fixo ? (
+        !emAndamento &&
+        !terminou && (
+          <p>
+            <button type="button" onClick={() => void comecar()}>
+              Começar esta etapa
+            </button>
+          </p>
+        )
+      ) : (
+        <fieldset className="controles" disabled={emAndamento}>
+          <legend>Exercício</legend>
+          <label>
+            Tipo{' '}
+            <select value={tipo} onChange={(e) => setTipo(e.target.value as TipoExercicio)}>
+              {(Object.keys(TIPOS) as TipoExercicio[]).map((t) => (
+                <option key={t} value={t}>
+                  {TIPOS[t]}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label>
+            Região{' '}
+            <select value={regiao} onChange={(e) => setRegiao(e.target.value as ChaveRegiao)}>
+              {(Object.keys(REGIOES) as ChaveRegiao[]).map((r) => (
+                <option key={r} value={r}>
+                  {REGIOES[r].nome}
+                </option>
+              ))}
+            </select>
+          </label>
+          <button type="button" onClick={() => void comecar()}>
+            {terminou ? 'Treinar de novo' : 'Começar'}
+          </button>
+        </fieldset>
+      )}
 
       <p>
         {microfone === 'ligado' ? (
@@ -328,10 +355,20 @@ export function TreinoBraco() {
             {latencia !== null &&
               ` · tempo mediano para acertar: ${(latencia / 1000).toFixed(1)} s`}
           </p>
-          <p data-testid="xp-rodada">
-            +{acertos * XP_ACERTO + (perguntas.length - acertos) * XP_ERRO} XP.{' '}
-            <a href="#/progresso">Ver seu progresso</a>
-          </p>
+          {aoTerminar ? (
+            <button
+              type="button"
+              ref={proxima}
+              onClick={() => aoTerminar({ acertos: acertos, total: perguntas.length })}
+            >
+              Continuar
+            </button>
+          ) : (
+            <p data-testid="xp-rodada">
+              +{acertos * XP_ACERTO + (perguntas.length - acertos) * XP_ERRO} XP.{' '}
+              <a href="#/progresso">Ver seu progresso</a>
+            </p>
+          )}
         </section>
       )}
     </>
