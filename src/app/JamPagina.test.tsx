@@ -7,6 +7,7 @@ import { JamPagina } from './JamPagina';
 
 const estado = vi.hoisted(() => ({
   aoCompasso: null as ((i: number) => void) | null,
+  aoTempo: null as ((i: number, t: number) => void) | null,
   aoQuadro: null as ((q: Quadro) => void) | null,
   batidas: 17 as number | null,
   falharMicrofone: false,
@@ -17,8 +18,9 @@ const estado = vi.hoisted(() => ({
 
 vi.mock('../audio/engine/base', () => ({
   MotorDeBase: class {
-    async tocar(o: { aoCompasso?: (i: number) => void }) {
+    async tocar(o: { aoCompasso?: (i: number) => void; aoTempo?: (i: number, t: number) => void }) {
       estado.aoCompasso = o.aoCompasso ?? null;
+      estado.aoTempo = o.aoTempo ?? null;
     }
     batidasNoInstante() {
       return estado.batidas;
@@ -262,22 +264,20 @@ describe('JamPagina', () => {
 
   describe('troca de acordes (issue #47)', () => {
     it('no compasso antes da troca conta os tempos até o próximo acorde', async () => {
-      estado.batidas = 13; // compasso 4, 2º tempo: faltam 3 para o D7
       render(<JamPagina />);
       fireEvent.click(screen.getByRole('button', { name: 'Começar jam' }));
       await screen.findByRole('button', { name: 'Parar' });
-      expect(await screen.findByTestId('contagem-troca')).toHaveTextContent('D7 em 3');
-      act(() => {
-        estado.batidas = 15.5;
-      });
-      await waitFor(() =>
-        expect(screen.getByTestId('contagem-troca')).toHaveTextContent('D7 em 1'),
-      );
-      act(() => {
-        estado.batidas = 17; // compasso 5, D7 seguido de D7: sem contagem
-      });
-      await waitFor(() => expect(screen.queryByTestId('contagem-troca')).not.toBeInTheDocument());
+      act(() => estado.aoTempo?.(3, 1)); // compasso 4, 2º tempo: faltam 3 para o D7
+      expect(screen.getByTestId('contagem-troca')).toHaveTextContent('D7 em 3');
+      act(() => estado.aoTempo?.(3, 2));
+      expect(screen.getByTestId('contagem-troca')).toHaveTextContent('D7 em 2');
+      act(() => estado.aoTempo?.(3, 3));
+      expect(screen.getByTestId('contagem-troca')).toHaveTextContent('D7 em 1');
+      act(() => estado.aoTempo?.(4, 0)); // D7 seguido de D7: sem contagem
+      expect(screen.queryByTestId('contagem-troca')).not.toBeInTheDocument();
+      act(() => estado.aoTempo?.(3, 3));
       fireEvent.click(screen.getByRole('button', { name: 'Parar' }));
+      expect(screen.queryByTestId('contagem-troca')).not.toBeInTheDocument();
     });
 
     it('marca a nota comum e só mostra o próximo acorde antes da troca', async () => {

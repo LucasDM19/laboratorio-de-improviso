@@ -17,6 +17,7 @@ import {
   alvosDoCompasso,
   antesDeTroca,
   avisoDeTroca,
+  BATIDAS_POR_COMPASSO,
   escalaDoMapa,
   type NotaDaJam,
   notasComuns,
@@ -151,27 +152,9 @@ export function JamPagina({ fixo, aoTerminar }: PropsJamPagina = {}) {
   useEffect(() => {
     if (tocando) motor.current?.definirBpm(bpm);
   }, [bpm, tocando]);
-  // Contagem para a troca: lê a batida que está soando a cada quadro de vídeo.
   useEffect(() => {
-    if (!tocando) {
-      setContagem(null);
-      return;
-    }
-    let id = 0;
-    const passo = () => {
-      const b = motor.current?.batidasNoInstante(performance.now()) ?? null;
-      const aviso = b === null ? null : avisoDeTroca(b, compassos);
-      // Só troca o estado quando a contagem muda, para não redesenhar a cada quadro.
-      setContagem((antes) =>
-        antes?.cifra === aviso?.proximo.cifra && antes?.faltam === aviso?.faltam
-          ? antes
-          : aviso && { cifra: aviso.proximo.cifra, faltam: aviso.faltam },
-      );
-      id = requestAnimationFrame(passo);
-    };
-    id = requestAnimationFrame(passo);
-    return () => cancelAnimationFrame(id);
-  }, [tocando, compassos]);
+    if (!tocando) setContagem(null);
+  }, [tocando]);
   useEffect(
     () => () => {
       motor.current?.parar();
@@ -241,6 +224,17 @@ export function JamPagina({ fixo, aoTerminar }: PropsJamPagina = {}) {
     void ajustarAndamento(m);
   }
 
+  /**
+   * Contagem para a troca (issue #47), a cada tempo que soa: vem do mesmo relógio que troca o
+   * acorde na tela, para o "1" aparecer sempre logo antes da troca.
+   */
+  const compassosTocando = useRef(compassos);
+  compassosTocando.current = compassos;
+  function aoTempo(i: number, tempo: number) {
+    const aviso = avisoDeTroca(i * BATIDAS_POR_COMPASSO + tempo, compassosTocando.current);
+    setContagem(aviso && { cifra: aviso.proximo.cifra, faltam: aviso.faltam });
+  }
+
   /** Conta as voltas da forma; numa missão, para sozinho ao fim da última. */
   function aoCompasso(i: number) {
     setCompassoAtual(i);
@@ -280,6 +274,7 @@ export function JamPagina({ fixo, aoTerminar }: PropsJamPagina = {}) {
         bpm,
         shuffle: ESTILOS[estilo].shuffle,
         aoCompasso,
+        aoTempo,
       });
     } finally {
       setCarregando(false);
