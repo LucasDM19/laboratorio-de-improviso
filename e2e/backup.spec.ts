@@ -11,6 +11,7 @@ test('backup: baixa o progresso e restaura o mesmo arquivo sem duplicar', async 
   }
 
   await page.goto('/#/progresso');
+  await expect(page.getByTestId('relatorio-validacao')).toContainText('Dias com prática: 1 de 21');
   const baixando = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Baixar backup (JSON)' }).click();
   const arquivo = await (await baixando).path();

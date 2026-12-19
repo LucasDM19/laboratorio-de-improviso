@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { HABILIDADES_ATIVAS, type Resumo, resumirProgresso } from '../progress/pontuacao';
+import { DIAS_DA_VALIDACAO, relatorioDeValidacao, relatorioEmTexto } from '../progress/validacao';
 import {
   abrirBanco,
   type Backup,
@@ -33,6 +34,8 @@ function porcentagem(x: number) {
 export function ProgressoPagina() {
   const banco = useMemo(() => abrirBanco(), []);
   const [resumo, setResumo] = useState<Resumo | null>(null);
+  const [relatorio, setRelatorio] = useState<string | null>(null);
+  const [copiado, setCopiado] = useState(false);
   const [aviso, setAviso] = useState<string | null>(null);
   const arquivo = useRef<HTMLInputElement>(null);
   const [espacoGravacoes, setEspacoGravacoes] = useState(0);
@@ -43,7 +46,9 @@ export function ProgressoPagina() {
   const carregar = useCallback(async () => {
     try {
       const tentativas = await listarTentativas(banco);
-      setResumo(resumirProgresso(tentativas, Date.now(), new Date().getTimezoneOffset()));
+      const fuso = new Date().getTimezoneOffset();
+      setResumo(resumirProgresso(tentativas, Date.now(), fuso));
+      setRelatorio(relatorioEmTexto(relatorioDeValidacao(tentativas, Date.now(), fuso)));
     } catch {
       setAviso('Não deu para ler o histórico neste navegador (IndexedDB indisponível).');
     }
@@ -161,6 +166,33 @@ export function ProgressoPagina() {
           <p className="legenda">
             Domínio sobe quando você acerta o mesmo item em dias diferentes, e cai quando erra.
             Escalas, notas-alvo, ritmo e frase entram com a jam guiada.
+          </p>
+        </>
+      )}
+
+      {relatorio && (
+        <>
+          <h2>Relatório para a validação</h2>
+          <p>
+            Os números dos últimos {DIAS_DA_VALIDACAO} dias, calculados só neste aparelho. Se você
+            está testando o app, copie e cole no formulário de retorno.
+          </p>
+          <pre className="relatorio" data-testid="relatorio-validacao">
+            {relatorio}
+          </pre>
+          <p>
+            <button
+              type="button"
+              onClick={() => {
+                navigator.clipboard
+                  ?.writeText(relatorio)
+                  .then(() => setCopiado(true))
+                  .catch(() => setCopiado(false));
+              }}
+            >
+              Copiar relatório
+            </button>{' '}
+            <span aria-live="polite">{copiado ? 'Copiado.' : ''}</span>
           </p>
         </>
       )}

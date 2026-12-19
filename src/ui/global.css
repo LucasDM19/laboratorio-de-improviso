@@ -584,3 +584,12 @@ button.perigo {
   padding-top: 0.5rem;
   border-top: 1px solid color-mix(in srgb, currentColor 25%, transparent);
 }
+
+/* Relatório da validação (issue #51) */
+.relatorio {
+  white-space: pre-wrap;
+  padding: 0.6rem 0.8rem;
+  border-radius: 6px;
+  background: color-mix(in srgb, currentColor 8%, transparent);
+  font-size: 0.85rem;
+}
