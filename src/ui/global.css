@@ -500,3 +500,9 @@ fieldset.controles {
 .resultado-missao.errado {
   border-color: #b45309;
 }
+
+/* Botão "Instalar app" (issue #35) */
+.instalar.dica {
+  font-size: 0.9rem;
+  opacity: 0.8;
+}
