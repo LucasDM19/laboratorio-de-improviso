@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { blues12 } from './progressao';
+import { blues12, ESTILOS, progressaoDoEstilo, TONS } from './progressao';
 
 const cifras = (tom: string, quickChange = false) =>
   blues12(tom, { quickChange }).map((c) => c.cifra);
@@ -46,5 +46,59 @@ describe('blues12', () => {
   it('ignora a oitava do tom e rejeita tom inválido', () => {
     expect(cifras('A3')[0]).toBe('A7');
     expect(() => blues12('H')).toThrow('Tom inválido');
+  });
+});
+
+describe('progressaoDoEstilo', () => {
+  const cifrasDe = (estilo: 'blues' | 'rock' | 'bossa', tom: string) =>
+    progressaoDoEstilo(estilo, tom).map((c) => c.cifra);
+
+  it('rock/pop: I, V, vi, IV duas vezes', () => {
+    expect(cifrasDe('rock', 'G')).toEqual(['G', 'D', 'Em', 'C', 'G', 'D', 'Em', 'C']);
+  });
+
+  it('bossa: Imaj7, ii–V, iii7, VI7', () => {
+    expect(cifrasDe('bossa', 'C')).toEqual([
+      'Cmaj7',
+      'Cmaj7',
+      'Dm7',
+      'G7',
+      'Em7',
+      'A7',
+      'Dm7',
+      'G7',
+    ]);
+  });
+
+  it('blues é o mesmo do blues12, inclusive com quick change', () => {
+    expect(progressaoDoEstilo('blues', 'A', { quickChange: true })).toEqual(
+      blues12('A', { quickChange: true }),
+    );
+  });
+
+  it('grafia de cifra popular em tons com bemóis', () => {
+    expect(cifrasDe('rock', 'Eb')).toEqual(['Eb', 'Bb', 'Cm', 'Ab', 'Eb', 'Bb', 'Cm', 'Ab']);
+    expect(cifrasDe('bossa', 'F')[5]).toBe('D7');
+  });
+
+  it('informa grau e tipo de cada compasso', () => {
+    const [primeiro, , terceiro] = progressaoDoEstilo('bossa', 'C');
+    expect(primeiro).toMatchObject({ grau: 'Imaj7', raiz: 'C', tipo: 'maj7', numero: 1 });
+    expect(terceiro).toMatchObject({ grau: 'ii7', raiz: 'D', tipo: 'm7', numero: 3 });
+  });
+
+  it('todos os estilos funcionam nos 12 tons e têm andamento padrão', () => {
+    for (const estilo of Object.values(ESTILOS)) {
+      expect(estilo.bpm).toBeGreaterThan(0);
+      for (const tom of TONS) {
+        const p = progressaoDoEstilo(estilo.id, tom);
+        expect(p).toHaveLength(estilo.forma.length);
+        expect(p.every((c) => c.cifra.length > 0)).toBe(true);
+      }
+    }
+  });
+
+  it('rejeita tom inválido', () => {
+    expect(() => progressaoDoEstilo('rock', 'H')).toThrow('Tom inválido');
   });
 });

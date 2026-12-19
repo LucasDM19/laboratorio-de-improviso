@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { intervalBetween } from '../core';
 import { AvisoNovaVersao } from './AvisoNovaVersao';
-import { BaseBluesPagina } from './BaseBluesPagina';
+import { BasesPagina } from './BasesPagina';
 import { BracoPagina } from './BracoPagina';
 import { InstalarApp } from './InstalarApp';
 import { OuvidoPagina } from './OuvidoPagina';
@@ -18,7 +18,7 @@ const ROTAS = {
   'treino-braco': { hash: '#/treino-braco', titulo: 'Treinar o braço' },
   ouvido: { hash: '#/ouvido', titulo: 'Treinar o ouvido' },
   progresso: { hash: '#/progresso', titulo: 'Progresso' },
-  base: { hash: '#/base', titulo: 'Base de blues' },
+  base: { hash: '#/base', titulo: 'Bases' },
 } as const;
 type Rota = keyof typeof ROTAS;
 
@@ -59,7 +59,7 @@ function Inicio() {
           <a href="#/progresso">Ver seu progresso: XP, sequência de dias e domínio</a>
         </li>
         <li>
-          <a href="#/base">Tocar junto com uma base de blues</a>
+          <a href="#/base">Tocar junto com uma base: blues, rock/pop ou bossa</a>
         </li>
       </ul>
     </>
@@ -98,7 +98,7 @@ export function App() {
         ) : rota === 'braco' ? (
           <BracoPagina />
         ) : rota === 'base' ? (
-          <BaseBluesPagina />
+          <BasesPagina />
         ) : (
           <Inicio />
         )}

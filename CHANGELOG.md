@@ -10,6 +10,7 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/); 
 
 ### Adicionado
 
+- Gerador de bases (#36): a página "Bases" agora tem três estilos, blues (12 compassos com shuffle), rock/pop (I–V–vi–IV com colcheias retas) e bossa nova (Imaj7, ii–V, VI7, com aro e chocalho gravados), nos 12 tons e com andamento próprio de cada estilo. Mostra o acorde de agora e o próximo, e sugere por qual escala começar. A medição técnica ficou recolhida.
 - Botão "Instalar app" na página inicial (#35) quando o navegador oferece a instalação; nos outros casos, uma dica de como instalar pelo menu (ou pelo Compartilhar no iPhone). Some quando o app já está instalado.
 - App instalável e offline (#28): dá para instalar no celular e no PC (ícone próprio), e depois da primeira visita tudo funciona sem internet, inclusive as amostras de áudio. Quando sai uma versão nova aparece "Nova versão disponível" com um botão "Atualizar", sem precisar de aba anônima ou Ctrl+F5.
 - "Sessão de hoje" (#27): botão na página inicial que monta uma sessão de uns 10 minutos pelo seu histórico: aquecimento achando notas numa região que muda a cada dia, uma segunda etapa no braço (notas; a partir do nível 2, intervalos ou arpejos) e intervalos de ouvido no nível certo (sobe com 80% de acerto). No fim, acertos, XP ganho e sequência de dias.

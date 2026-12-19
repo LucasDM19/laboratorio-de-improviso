@@ -1,9 +1,15 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { BaseBlues, type Estatisticas } from '../audio/engine/baseBlues';
-import { blues12 } from '../core';
+import { type Estatisticas, MotorDeBase } from '../audio/engine/base';
+import { ESTILOS, type IdEstilo, progressaoDoEstilo, TONS } from '../core';
 
-const TONS = ['A', 'E', 'G', 'C', 'D', 'F', 'Bb'];
 const META_SEGUNDOS = 5 * 60;
+
+/** Por onde começar a improvisar em cada estilo. */
+const DICA: Record<IdEstilo, (tom: string) => string> = {
+  blues: (tom) => `Comece pela pentatônica menor de ${tom} (ou a escala blues).`,
+  rock: (tom) => `Comece pela pentatônica maior de ${tom}; o vi pede a menor relativa.`,
+  bossa: (tom) => `Comece pela escala maior de ${tom} e mire nas 3ªs e 7ªs de cada acorde.`,
+};
 
 function mmss(segundos: number) {
   const m = Math.floor(segundos / 60);
@@ -11,10 +17,11 @@ function mmss(segundos: number) {
   return `${m}:${String(s).padStart(2, '0')}`;
 }
 
-export function BaseBluesPagina() {
+export function BasesPagina() {
+  const [estilo, setEstilo] = useState<IdEstilo>('blues');
   const [tom, setTom] = useState('A');
-  const [bpm, setBpm] = useState(90);
-  const [shuffle, setShuffle] = useState(true);
+  const [bpm, setBpm] = useState(ESTILOS.blues.bpm);
+  const [shuffle, setShuffle] = useState(ESTILOS.blues.shuffle);
   const [quickChange, setQuickChange] = useState(false);
   const [tocando, setTocando] = useState(false);
   const [carregando, setCarregando] = useState(false);
@@ -23,13 +30,19 @@ export function BaseBluesPagina() {
   const [segundos, setSegundos] = useState(0);
   const [estat, setEstat] = useState<Estatisticas>({ eventos: 0, atrasados: 0, piorAtrasoMs: 0 });
 
-  const motor = useRef<BaseBlues | null>(null);
+  const motor = useRef<MotorDeBase | null>(null);
   const inicio = useRef(0);
-  const compassos = useMemo(() => blues12(tom, { quickChange }), [tom, quickChange]);
+  const compassos = useMemo(
+    () => progressaoDoEstilo(estilo, tom, { quickChange }),
+    [estilo, tom, quickChange],
+  );
 
   useEffect(() => {
     motor.current?.definirCompassos(compassos);
   }, [compassos]);
+  useEffect(() => {
+    motor.current?.definirEstilo(estilo);
+  }, [estilo]);
   useEffect(() => {
     if (tocando) motor.current?.definirBpm(bpm);
   }, [bpm, tocando]);
@@ -48,13 +61,21 @@ export function BaseBluesPagina() {
 
   useEffect(() => () => motor.current?.parar(), []);
 
+  function trocarEstilo(novo: IdEstilo) {
+    setEstilo(novo);
+    setBpm(ESTILOS[novo].bpm);
+    setShuffle(ESTILOS[novo].shuffle);
+    setCompassoAtual(null);
+  }
+
   async function tocar() {
-    motor.current ??= new BaseBlues();
+    motor.current ??= new MotorDeBase();
     setVoltas(0);
     setSegundos(0);
     setCarregando(true);
     try {
       await motor.current.tocar({
+        estilo,
         compassos,
         bpm,
         shuffle,
@@ -78,17 +99,29 @@ export function BaseBluesPagina() {
   }
 
   const passou = segundos >= META_SEGUNDOS && estat.atrasados === 0;
+  const atual = compassoAtual === null ? undefined : compassos[compassoAtual];
+  const proximo =
+    compassoAtual === null ? undefined : compassos[(compassoAtual + 1) % compassos.length];
 
   return (
     <>
-      <h1>Base de blues</h1>
+      <h1>Bases para tocar junto</h1>
       <p>
-        Teste técnico da issue #4: uma base de blues de 12 compassos gerada no navegador, com
-        bateria e piano gravados (baixo boogie na mão esquerda e acordes na direita). Toque junto
-        com a pentatônica do tom escolhido.
+        Bateria, percussão e piano gravados, gerados no navegador. Escolha o estilo, o tom e o
+        andamento e improvise por cima. {DICA[estilo](tom)}
       </p>
 
       <div className="controles">
+        <label>
+          Estilo{' '}
+          <select value={estilo} onChange={(e) => trocarEstilo(e.target.value as IdEstilo)}>
+            {Object.values(ESTILOS).map((s) => (
+              <option key={s.id} value={s.id}>
+                {s.nome}
+              </option>
+            ))}
+          </select>
+        </label>
         <label>
           Tom{' '}
           <select value={tom} onChange={(e) => setTom(e.target.value)}>
@@ -115,14 +148,16 @@ export function BaseBluesPagina() {
           <input type="checkbox" checked={shuffle} onChange={(e) => setShuffle(e.target.checked)} />{' '}
           Shuffle
         </label>
-        <label>
-          <input
-            type="checkbox"
-            checked={quickChange}
-            onChange={(e) => setQuickChange(e.target.checked)}
-          />{' '}
-          Quick change
-        </label>
+        {estilo === 'blues' && (
+          <label>
+            <input
+              type="checkbox"
+              checked={quickChange}
+              onChange={(e) => setQuickChange(e.target.checked)}
+            />{' '}
+            Quick change
+          </label>
+        )}
         {tocando ? (
           <button type="button" onClick={parar}>
             Parar
@@ -134,7 +169,8 @@ export function BaseBluesPagina() {
         )}
       </div>
 
-      <ol className="grade-blues" aria-label="Progressão de 12 compassos">
+      <p className="descricao-estilo">{ESTILOS[estilo].descricao}</p>
+      <ol className="grade-blues" aria-label={`Progressão de ${compassos.length} compassos`}>
         {compassos.map((c, i) => (
           <li
             key={c.numero}
@@ -147,11 +183,13 @@ export function BaseBluesPagina() {
         ))}
       </ol>
       <p data-testid="compasso-atual" aria-live="off">
-        {compassoAtual === null ? 'Parado' : `Compasso ${compassoAtual + 1} · volta ${voltas}`}
+        {atual && proximo
+          ? `Compasso ${(compassoAtual ?? 0) + 1} · volta ${voltas} · agora ${atual.cifra}, depois ${proximo.cifra}`
+          : 'Parado'}
       </p>
 
-      <section aria-labelledby="titulo-medicao">
-        <h2 id="titulo-medicao">Medição</h2>
+      <details>
+        <summary>Medição técnica</summary>
         <ul>
           <li>Tempo tocando: {mmss(segundos)}</li>
           <li>Eventos agendados: {estat.eventos}</li>
@@ -163,9 +201,9 @@ export function BaseBluesPagina() {
         <p className={passou ? 'ok' : undefined}>
           {passou
             ? 'Aprovado: 5 minutos sem eventos atrasados.'
-            : `Critério da issue #4: ${mmss(META_SEGUNDOS)} tocando sem eventos atrasados.`}
+            : `Meta: ${mmss(META_SEGUNDOS)} tocando sem eventos atrasados.`}
         </p>
-      </section>
+      </details>
     </>
   );
 }
