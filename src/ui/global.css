@@ -13,7 +13,8 @@ main {
 }
 nav {
   display: flex;
-  gap: 1rem;
+  flex-wrap: wrap;
+  gap: 0.4rem 1rem;
   padding: 0.75rem 1rem;
   border-bottom: 1px solid color-mix(in srgb, currentColor 20%, transparent);
 }
@@ -33,6 +34,16 @@ select:focus-visible,
 a:focus-visible {
   outline: 3px solid #2563eb;
   outline-offset: 2px;
+}
+.controles label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  max-width: 100%;
+}
+.controles select {
+  min-width: 0;
+  max-width: 100%;
 }
 .controles {
   display: flex;
@@ -316,5 +327,9 @@ a:focus-visible {
 fieldset.opcoes {
   border: 0;
   padding: 0;
+  min-width: 0;
+}
+/* Fieldset tem min-width: min-content por padrão; sem isto, selects longos estouram a tela no celular. */
+fieldset.controles {
   min-width: 0;
 }

@@ -4,6 +4,10 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/); 
 
 ## [Não lançado]
 
+### Corrigido
+
+- No celular, as páginas ficavam mais largas que a tela (o menu não quebrava linha e caixas de seleção longas estouravam), o que obrigava a dar zoom e atrapalhava o toque em botões como "Próxima". Um teste ponta a ponta agora garante que nenhuma página role para o lado.
+
 ### Alterado
 
 - Base de blues com som de verdade: bateria (chimbal, caixa com nota fantasma, bumbo) e piano gravados da Versilian Community Sample Library (CC0) no lugar dos sons sintetizados, com pequenas variações de tempo e intensidade, ambiência de sala e aviso de "Carregando sons…" (cerca de 400 KB, baixados só ao tocar).
