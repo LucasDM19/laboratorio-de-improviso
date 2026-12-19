@@ -20,6 +20,31 @@ export interface OpcoesBlues {
   quickChange?: boolean;
 }
 
+/**
+ * Degraus para aprender a acompanhar as trocas de acorde (issue #47): antes da forma completa,
+ * um acorde só e depois dois acordes com 4 compassos cada, tirados da própria forma do estilo.
+ */
+export type IdDegrau = 'um-acorde' | 'dois-acordes' | 'completa';
+
+export const DEGRAUS: Record<IdDegrau, { nome: string; descricao: string }> = {
+  'um-acorde': {
+    nome: 'Um acorde só',
+    descricao: 'O primeiro acorde da forma, sem trocas: para achar as notas dele com calma.',
+  },
+  'dois-acordes': {
+    nome: 'Dois acordes',
+    descricao: 'Os dois primeiros acordes da forma, 4 compassos cada: uma troca bem espaçada.',
+  },
+  completa: { nome: 'Forma completa', descricao: 'A progressão inteira do estilo.' },
+};
+
+export interface OpcoesProgressao extends OpcoesBlues {
+  degrau?: IdDegrau;
+}
+
+/** Compassos de cada acorde nos degraus de treino. */
+export const COMPASSOS_POR_ACORDE_NO_DEGRAU = 4;
+
 export type IdEstilo = 'blues' | 'rock' | 'bossa';
 
 interface GrauDaForma {
@@ -126,12 +151,20 @@ function montar(classe: string, forma: readonly GrauDaForma[]): CompassoHarmonic
 export function progressaoDoEstilo(
   estilo: IdEstilo,
   tom: string,
-  opcoes: OpcoesBlues = {},
+  opcoes: OpcoesProgressao = {},
 ): CompassoHarmonico[] {
   const classe = classeDoTom(tom);
   const forma = [...ESTILOS[estilo].forma];
   if (estilo === 'blues' && opcoes.quickChange) forma[1] = IV7;
-  return montar(classe, forma);
+  return montar(classe, formaDoDegrau(forma, opcoes.degrau ?? 'completa'));
+}
+
+function formaDoDegrau(forma: readonly GrauDaForma[], degrau: IdDegrau): GrauDaForma[] {
+  if (degrau === 'completa') return [...forma];
+  const distintos: GrauDaForma[] = [];
+  for (const g of forma) if (!distintos.some((d) => d.grau === g.grau)) distintos.push(g);
+  const usados = distintos.slice(0, degrau === 'um-acorde' ? 1 : 2);
+  return usados.flatMap((g) => Array.from({ length: COMPASSOS_POR_ACORDE_NO_DEGRAU }, () => g));
 }
 
 /** Blues de 12 compassos com acordes dominantes em qualquer tom. */

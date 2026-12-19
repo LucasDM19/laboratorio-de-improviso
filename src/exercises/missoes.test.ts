@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { type Missao, missao } from '../content/missoes';
 import { blues12, progressaoDoEstilo } from '../core';
 import { type NotaDaJam, registrarNota } from './jam';
-import { avaliarMissao, frases } from './missoes';
+import { avaliarMissao, bpmDaTentativa, frases } from './missoes';
 
 const blues = blues12('A');
 const bluesE = blues12('E');
@@ -260,5 +260,125 @@ describe('avaliarMissao', () => {
         96,
       ).passou,
     ).toBe(true);
+  });
+});
+
+describe('troca de acordes (issue #47)', () => {
+  const dois = progressaoDoEstilo('blues', 'A', { degrau: 'dois-acordes' });
+
+  describe('nota comum', () => {
+    const m = missao('nota-comum-a7-d7');
+
+    it('conta a nota comum perto de cada troca, antes ou depois', () => {
+      // 2 voltas de 8 compassos: trocas nas batidas 16 (D7), 32 (A7) e 48 (D7).
+      const r = avaliarMissao(
+        m,
+        tocar(
+          [
+            [69, 14.5], // Lá antes da troca para D7
+            [62, 32], // Ré na troca para A7: não é comum
+            [57, 49.5], // Lá depois da troca para D7
+          ],
+          dois,
+        ),
+        dois,
+        64,
+      );
+      expect(r.pontuacao).toBeCloseTo(2 / 3);
+      expect(r.passou).toBe(true);
+      expect(r.explicacao).toMatch(/em 2 de 3 trocas/);
+      expect(r.sugestao).toBe('Na troca de D7 para A7 (compasso 1), a nota comum era A.');
+    });
+
+    it('sem trocas na jam', () => {
+      const r = avaliarMissao(m, [], dois, 12);
+      expect(r).toMatchObject({ pontuacao: 0, passou: false });
+      expect(r.explicacao).toMatch(/antes da primeira troca/);
+    });
+  });
+
+  describe('uma nota do acorde por compasso', () => {
+    const m = missao('dois-acordes-uma-nota');
+
+    it('conta os compassos com pelo menos uma nota do acorde da vez', () => {
+      const r = avaliarMissao(
+        m,
+        tocar(
+          [
+            [57, 0.5], // Lá no A7
+            [61, 4], // Dó# no A7
+            [62, 8], // Ré no A7: fora
+            [64, 12], // Mi no A7
+            [66, 16], // Fá# no D7
+          ],
+          dois,
+        ),
+        dois,
+        20,
+      );
+      expect(r.pontuacao).toBe(0.8);
+      expect(r.passou).toBe(true);
+      expect(r.explicacao).toBe('4 de 5 compassos tiveram pelo menos uma nota do acorde da vez.');
+      expect(r.sugestao).toBe('No compasso 3 (A7), faltou uma nota de A C# E G.');
+    });
+
+    it('compasso incompleto no fim só conta se teve nota', () => {
+      const um = progressaoDoEstilo('blues', 'A', { degrau: 'um-acorde' });
+      const r = avaliarMissao(
+        missao('um-acorde-a7'),
+        tocar(
+          [
+            [57, 0],
+            [57, 4.5],
+          ],
+          um,
+        ),
+        um,
+        6,
+      );
+      expect(r.pontuacao).toBe(1);
+      expect(r.sugestao).toBeNull();
+      const sem = avaliarMissao(missao('um-acorde-a7'), tocar([[57, 0]], um), um, 6);
+      expect(sem.pontuacao).toBe(1);
+    });
+
+    it('jam vazia antes do primeiro compasso', () => {
+      const r = avaliarMissao(m, [], dois, 2);
+      expect(r.explicacao).toMatch(/antes do primeiro compasso/);
+      expect(r.pontuacao).toBe(0);
+    });
+
+    it('sem notas: todos os compassos ficam faltando', () => {
+      const r = avaliarMissao(m, [], dois, 8);
+      expect(r.pontuacao).toBe(0);
+      expect(r.explicacao).toMatch(/^0 de 2 compassos/);
+    });
+  });
+
+  describe('andamento que sobe', () => {
+    const m = missao('nota-comum-a7-d7');
+    const t = (acerto: boolean, bpm?: number, alvo = m.id) => ({
+      alvo,
+      acerto,
+      ...(bpm === undefined ? {} : { detalhes: { bpm } }),
+    });
+
+    it('começa no inicial e sobe 4 bpm depois do maior andamento cumprido', () => {
+      expect(bpmDaTentativa(m, 90, [])).toBe(60);
+      expect(bpmDaTentativa(m, 90, [t(false, 60)])).toBe(60);
+      expect(bpmDaTentativa(m, 90, [t(true, 60), t(true, 68), t(false, 72)])).toBe(72);
+      expect(bpmDaTentativa(m, 90, [t(true, 60, 'outra')])).toBe(60);
+      expect(bpmDaTentativa(m, 90, [t(true)])).toBe(60);
+    });
+
+    it('não passa do alvo nem fica abaixo do inicial', () => {
+      expect(bpmDaTentativa(m, 90, [t(true, 88)])).toBe(90);
+      expect(bpmDaTentativa(m, 90, [t(true, 40)])).toBe(60);
+    });
+
+    it('missão sem andamento: bpm da missão ou do estilo', () => {
+      expect(bpmDaTentativa(missao('espaco-blues-e'), 90, [])).toBe(90);
+      expect(bpmDaTentativa({ ...missao('espaco-blues-e'), bpm: 70 }, 90, [])).toBe(70);
+    });
   });
 });

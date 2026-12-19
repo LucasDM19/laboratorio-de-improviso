@@ -1,7 +1,7 @@
 import { Note } from 'tonal';
 import type { Criterio, Missao } from '../content/missoes';
 import { type CompassoHarmonico, escala } from '../core';
-import { alvosDoCompasso, BATIDAS_POR_COMPASSO, type NotaDaJam } from './jam';
+import { alvosDoCompasso, BATIDAS_POR_COMPASSO, type NotaDaJam, notasComuns } from './jam';
 
 /**
  * Motor de missões (issue #38): avalia as notas registradas na jam contra o critério da missão
@@ -98,6 +98,29 @@ function avaliarFinalDeFrase(
   };
 }
 
+interface Troca {
+  /** Compasso absoluto (desde o começo da jam) em que o acorde novo entra. */
+  k: number;
+  anterior: CompassoHarmonico;
+  atual: CompassoHarmonico;
+  /** Batida em que o acorde novo entra. */
+  inicio: number;
+}
+
+/** As trocas de acorde que aconteceram até `batidasTotais`. */
+function trocasAte(compassos: readonly CompassoHarmonico[], batidasTotais: number): Troca[] {
+  const total = compassos.length;
+  const res: Troca[] = [];
+  for (let k = 1; k * BATIDAS_POR_COMPASSO < batidasTotais; k++) {
+    const atual = compassos[k % total] as CompassoHarmonico;
+    const anterior = compassos[(k - 1) % total] as CompassoHarmonico;
+    if (atual.cifra !== anterior.cifra) {
+      res.push({ k, anterior, atual, inicio: k * BATIDAS_POR_COMPASSO });
+    }
+  }
+  return res;
+}
+
 function avaliarTercaNaTroca(
   c: Extract<Criterio, { tipo: 'terca-na-troca' }>,
   notas: NotaNoTempo[],
@@ -105,19 +128,14 @@ function avaliarTercaNaTroca(
   batidasTotais: number,
 ): Avaliacao {
   const total = compassos.length;
-  const ultimoCompasso = Math.floor(batidasTotais / BATIDAS_POR_COMPASSO);
-  const trocas: { k: number; c: CompassoHarmonico; acertou: boolean }[] = [];
-  for (let k = 1; k <= ultimoCompasso; k++) {
-    const atual = compassos[k % total] as CompassoHarmonico;
-    const anterior = compassos[(k - 1) % total] as CompassoHarmonico;
-    const inicio = k * BATIDAS_POR_COMPASSO;
-    if (atual.cifra === anterior.cifra || inicio >= batidasTotais) continue;
-    const terca = croma(alvosDoCompasso(atual).notas[1] as string);
+  const trocas = trocasAte(compassos, batidasTotais).map((t) => {
+    const terca = croma(alvosDoCompasso(t.atual).notas[1] as string);
     const acertou = notas.some(
-      (n) => n.batidas >= inicio && n.batidas < inicio + c.janelaBatidas && n.midi % 12 === terca,
+      (n) =>
+        n.batidas >= t.inicio && n.batidas < t.inicio + c.janelaBatidas && n.midi % 12 === terca,
     );
-    trocas.push({ k, c: atual, acertou });
-  }
+    return { k: t.k, c: t.atual, acertou };
+  });
   if (trocas.length === 0) {
     return {
       pontuacao: 0,
@@ -134,6 +152,72 @@ function avaliarTercaNaTroca(
     sugestao: perdida
       ? `Na troca para ${perdida.c.cifra} (compasso ${(perdida.k % total) + 1}), a 3ª era ${terca(perdida.c)}.`
       : null,
+  };
+}
+
+function avaliarNotaComum(
+  c: Extract<Criterio, { tipo: 'nota-comum' }>,
+  notas: NotaNoTempo[],
+  compassos: readonly CompassoHarmonico[],
+  batidasTotais: number,
+): Avaliacao {
+  const total = compassos.length;
+  const trocas = trocasAte(compassos, batidasTotais)
+    .map((t) => ({ ...t, comuns: notasComuns(t.anterior, t.atual) }))
+    .filter((t) => t.comuns.size > 0);
+  if (trocas.length === 0) {
+    return {
+      pontuacao: 0,
+      explicacao: 'A jam acabou antes da primeira troca de acorde.',
+      sugestao: null,
+    };
+  }
+  const acertou = (t: (typeof trocas)[number]) =>
+    notas.some(
+      (n) => Math.abs(n.batidas - t.inicio) <= c.janelaBatidas && t.comuns.has(n.midi % 12),
+    );
+  const acertos = trocas.filter(acertou).length;
+  const perdida = trocas.find((t) => !acertou(t));
+  const nomes = (t: (typeof trocas)[number]) =>
+    alvosDoCompasso(t.atual)
+      .notas.filter((n) => t.comuns.has(croma(n)))
+      .join(' ou ');
+  return {
+    pontuacao: acertos / trocas.length,
+    explicacao: `Você tocou uma nota comum aos dois acordes em ${acertos} de ${plural(trocas.length, 'troca', 'trocas')} (até ${c.janelaBatidas} tempos antes ou depois da troca).`,
+    sugestao: perdida
+      ? `Na troca de ${perdida.anterior.cifra} para ${perdida.atual.cifra} (compasso ${(perdida.k % total) + 1}), a nota comum era ${nomes(perdida)}.`
+      : null,
+  };
+}
+
+function avaliarAcordeAAcorde(
+  notas: NotaNoTempo[],
+  compassos: readonly CompassoHarmonico[],
+  batidasTotais: number,
+): Avaliacao {
+  const total = compassos.length;
+  const ultimo = Math.ceil(batidasTotais / BATIDAS_POR_COMPASSO);
+  const comNota = new Set(
+    notas.filter((n) => n.doAcorde).map((n) => Math.floor(n.batidas / BATIDAS_POR_COMPASSO)),
+  );
+  // Só conta compassos inteiros; o último, se a jam parou no meio, só conta se teve nota.
+  const contados = Array.from({ length: ultimo }, (_, k) => k).filter(
+    (k) => (k + 1) * BATIDAS_POR_COMPASSO <= batidasTotais || comNota.has(k),
+  );
+  if (contados.length === 0) {
+    return { pontuacao: 0, explicacao: 'A jam acabou antes do primeiro compasso.', sugestao: null };
+  }
+  const acertos = contados.filter((k) => comNota.has(k)).length;
+  const perdido = contados.find((k) => !comNota.has(k));
+  const cp = perdido === undefined ? null : (compassos[perdido % total] as CompassoHarmonico);
+  return {
+    pontuacao: acertos / contados.length,
+    explicacao: `${acertos} de ${plural(contados.length, 'compasso teve', 'compassos tiveram')} pelo menos uma nota do acorde da vez.`,
+    sugestao:
+      cp && perdido !== undefined
+        ? `No compasso ${(perdido % total) + 1} (${cp.cifra}), faltou uma nota de ${alvosDoCompasso(cp).notas.join(' ')}.`
+        : null,
   };
 }
 
@@ -218,13 +302,37 @@ export function avaliarMissao(
   const tocadas = noTempo(notas);
   const c = m.criterio;
   let a: Avaliacao;
-  if (tocadas.length === 0 && c.tipo !== 'terca-na-troca') {
+  // Os critérios por troca ou por compasso explicam sozinhos o que faltou, mesmo sem notas.
+  const porTempo = ['terca-na-troca', 'nota-comum', 'acorde-a-acorde'].includes(c.tipo);
+  if (tocadas.length === 0 && !porTempo) {
     a = { pontuacao: 0, explicacao: 'Nenhuma nota registrada.', sugestao: null };
   } else if (c.tipo === 'escala') a = avaliarEscala(c, m, tocadas);
   else if (c.tipo === 'final-de-frase') a = avaliarFinalDeFrase(c, tocadas);
   else if (c.tipo === 'terca-na-troca')
     a = avaliarTercaNaTroca(c, tocadas, compassos, batidasTotais);
+  else if (c.tipo === 'nota-comum') a = avaliarNotaComum(c, tocadas, compassos, batidasTotais);
+  else if (c.tipo === 'acorde-a-acorde')
+    a = avaliarAcordeAAcorde(tocadas, compassos, batidasTotais);
   else if (c.tipo === 'espaco') a = avaliarEspaco(c, tocadas);
   else a = avaliarMotivo(c, tocadas);
   return { ...a, passou: a.pontuacao >= m.meta - 1e-9 };
+}
+
+/**
+ * Andamento da próxima tentativa (issue #47). Missões com `andamento` começam lentas e sobem
+ * `passo` bpm a cada vez que são cumpridas, até o alvo. As outras usam o bpm da missão ou do estilo.
+ */
+export function bpmDaTentativa(
+  m: Missao,
+  bpmDoEstilo: number,
+  tentativas: readonly { alvo: string; acerto: boolean; detalhes?: Record<string, unknown> }[],
+): number {
+  const a = m.andamento;
+  if (!a) return m.bpm ?? bpmDoEstilo;
+  const cumpridas = tentativas
+    .filter((t) => t.alvo === m.id && t.acerto)
+    .map((t) => t.detalhes?.bpm)
+    .filter((b): b is number => typeof b === 'number');
+  if (cumpridas.length === 0) return a.inicial;
+  return Math.min(a.alvo, Math.max(a.inicial, Math.max(...cumpridas) + a.passo));
 }

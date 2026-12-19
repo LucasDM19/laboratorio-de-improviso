@@ -20,6 +20,10 @@ interface Props {
   destaque?: PosicaoNoBraco | null;
   /** Casas com contorno, sem preencher (ex.: notas do próximo acorde na jam). */
   proximas?: readonly PosicaoComGrau[];
+  /** Casas de fundo, discretas (ex.: a escala que fica parada no braço no mapa fixo da jam). */
+  fundo?: readonly PosicaoComGrau[];
+  /** Classes de altura (0–11) das marcadas que também servem no próximo acorde. */
+  comuns?: ReadonlySet<number>;
   /** Notas (MIDI) que acabaram de soar: todas as casas com essa altura acendem. */
   tocadas?: readonly number[];
   /** Chamado ao clicar ou apertar Enter/Espaço numa casa. */
@@ -47,6 +51,8 @@ export function Braco({
   rotulo = 'grau',
   destaque = null,
   proximas = [],
+  fundo = [],
+  comuns,
   tocadas = [],
   aoTocarCasa,
   rotuloAcessivel = 'Braço do instrumento',
@@ -54,6 +60,7 @@ export function Braco({
   const casas = Array.from({ length: casaMax - casaMin + 1 }, (_, i) => casaMin + i);
   const marcadaEm = new Map(marcadas.map((m) => [`${m.corda}:${m.casa}`, m]));
   const proximaEm = new Map(proximas.map((m) => [`${m.corda}:${m.casa}`, m]));
+  const fundoEm = new Map(fundo.map((m) => [`${m.corda}:${m.casa}`, m]));
   const soando = new Set(tocadas);
   const [foco, setFoco] = useState<PosicaoNoBraco>({ corda: 1, casa: casaMin });
   const grade = useRef<HTMLFieldSetElement>(null);
@@ -93,12 +100,16 @@ export function Braco({
               const m = marcadaEm.get(chave);
               const alvo = destaque?.corda === corda && destaque.casa === casa;
               const proxima = m ? undefined : proximaEm.get(chave);
+              const deFundo = m || proxima ? undefined : fundoEm.get(chave);
+              const comum = m !== undefined && comuns?.has(midi % 12) === true;
               const tocada = soando.has(midi);
               const classe = m?.classe ?? nomeDoMidi(midi).replace(/-?\d+$/, '');
               const descricao = [
                 `Corda ${corda}, casa ${casa}`,
                 descreverClasse(classe),
                 m ? `grau ${m.grau}${m.tonica ? ', tônica' : ''}` : null,
+                comum ? 'serve também no próximo acorde' : null,
+                deFundo ? 'na escala' : null,
                 proxima ? `próximo acorde, grau ${proxima.grau}` : null,
                 alvo ? 'alvo' : null,
                 tocada ? 'soando' : null,
@@ -124,6 +135,8 @@ export function Braco({
                     m?.tonica ? 'tonica' : '',
                     alvo ? 'alvo' : '',
                     proxima ? 'proxima' : '',
+                    deFundo ? 'fundo' : '',
+                    comum ? 'comum' : '',
                     tocada ? 'tocada' : '',
                   ]
                     .filter(Boolean)
@@ -138,6 +151,9 @@ export function Braco({
                 >
                   {(m || alvo || tocada) && <span className="braco-ponto">{texto}</span>}
                   {proxima && !tocada && <span className="braco-anel">{proxima.grau}</span>}
+                  {deFundo && !tocada && (
+                    <span className="braco-fundo">{rotulo === 'nota' ? deFundo.classe : ''}</span>
+                  )}
                 </button>
               );
             })}

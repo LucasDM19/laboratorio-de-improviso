@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import { escala, posicoesDoConjunto } from '../core';
+import { acorde, escala, posicoesDoConjunto } from '../core';
 import { Braco } from './Braco';
 
 describe('Braco', () => {
@@ -66,5 +66,22 @@ describe('Braco', () => {
     // Outras teclas não mexem no foco.
     fireEvent.keyDown(document.activeElement as Element, { key: 'a' });
     expect(document.activeElement).toHaveAccessibleName(/^Corda 1, casa 0,/);
+  });
+
+  it('fundo discreto e marca de nota comum ao próximo acorde', () => {
+    const marcadas = posicoesDoConjunto(acorde('A', '7'), { casaMin: 5, casaMax: 7 });
+    const fundo = posicoesDoConjunto(escala('A', 'pentatonica-menor'), { casaMin: 5, casaMax: 7 });
+    const { rerender } = render(
+      <Braco casaMin={5} casaMax={7} marcadas={marcadas} fundo={fundo} comuns={new Set([9])} />,
+    );
+    const la = screen.getByRole('button', { name: /Corda 6, casa 5, Lá/ });
+    expect(la).toHaveClass('comum');
+    expect(la).toHaveAccessibleName(/serve também no próximo acorde/);
+    const re = screen.getByRole('button', { name: /Corda 5, casa 5, Ré \(D\), na escala/ });
+    expect(re).toHaveClass('fundo');
+    expect(re).toHaveTextContent('');
+    rerender(<Braco casaMin={5} casaMax={7} marcadas={marcadas} fundo={fundo} rotulo="nota" />);
+    expect(screen.getByRole('button', { name: /Corda 5, casa 5, Ré/ })).toHaveTextContent('D');
+    expect(screen.getByRole('button', { name: /Corda 6, casa 5, Lá/ })).not.toHaveClass('comum');
   });
 });

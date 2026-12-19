@@ -1,6 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import { blues12, progressaoDoEstilo } from '../core';
-import { alvosDoCompasso, grauNoAcorde, posicaoNaForma, registrarNota, resumirJam } from './jam';
+import {
+  alvosDoCompasso,
+  antesDeTroca,
+  avisoDeTroca,
+  escalaDoMapa,
+  grauNoAcorde,
+  notasComuns,
+  posicaoNaForma,
+  registrarNota,
+  resumirJam,
+} from './jam';
 
 const blues = blues12('A');
 const bossa = progressaoDoEstilo('bossa', 'C');
@@ -87,5 +97,39 @@ describe('resumirJam', () => {
 
   it('sem notas', () => {
     expect(resumirJam([])).toEqual({ notas: 0, fracaoDoAcorde: null, grausMaisTocados: [] });
+  });
+});
+
+describe('troca de acordes (issue #47)', () => {
+  it('escala do mapa fixo de cada estilo', () => {
+    expect(escalaDoMapa('blues', 'A').notas).toEqual(['A', 'C', 'D', 'E', 'G']);
+    expect(escalaDoMapa('rock', 'G').notas).toEqual(['G', 'A', 'B', 'D', 'E']);
+    expect(escalaDoMapa('bossa', 'C').notas).toEqual(['C', 'D', 'E', 'F', 'G', 'A', 'B']);
+  });
+
+  it('notas comuns entre dois acordes', () => {
+    const a7 = { raiz: 'A', tipo: '7' };
+    const d7 = { raiz: 'D', tipo: '7' };
+    const e7 = { raiz: 'E', tipo: '7' };
+    expect([...notasComuns(a7, d7)]).toEqual([9]); // Lá
+    expect([...notasComuns(a7, e7)]).toEqual([4]); // Mi
+    expect([...notasComuns(e7, d7)]).toEqual([2]); // Ré
+    expect(notasComuns(a7, a7).size).toBe(4);
+  });
+
+  it('aviso de troca só no compasso antes de um acorde diferente', () => {
+    expect(avisoDeTroca(0, blues)).toBeNull();
+    expect(avisoDeTroca(12, blues)).toMatchObject({ proximo: { cifra: 'D7' }, faltam: 4 });
+    expect(avisoDeTroca(15.9, blues)?.faltam).toBe(1);
+    expect(avisoDeTroca(16, blues)).toBeNull();
+    // Último compasso (E7) volta para o A7 na volta seguinte.
+    expect(avisoDeTroca(44 + 48, blues)).toMatchObject({ proximo: { cifra: 'A7' }, faltam: 4 });
+  });
+
+  it('antesDeTroca pelo índice do compasso', () => {
+    expect(antesDeTroca(3, blues)).toBe(true);
+    expect(antesDeTroca(4, blues)).toBe(false);
+    expect(antesDeTroca(11, blues)).toBe(true);
+    expect(antesDeTroca(99, blues)).toBe(false);
   });
 });
