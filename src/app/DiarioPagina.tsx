@@ -66,8 +66,8 @@ export function DiarioPagina() {
     <>
       <h1>Diário de gravações</h1>
       <p>
-        Cada jam com "Gravar no diário" ligado fica guardada aqui, no seu aparelho. Ouvir a primeira
-        semana ao lado da sexta é a melhor prova de que você evoluiu.
+        Cada jam com "Gravar no diário" ligado fica guardada aqui, com a base junto, no seu
+        aparelho. Ouvir a primeira semana ao lado da sexta é a melhor prova de que você evoluiu.
       </p>
       {gravacoes.length === 0 ? (
         <p data-testid="diario-vazio">

@@ -11,6 +11,8 @@ const estado = vi.hoisted(() => ({
   batidas: 17 as number | null,
   falharMicrofone: false,
   parado: 0,
+  fluxoBase: { base: true } as unknown,
+  misturar: [] as unknown[][],
 }));
 
 vi.mock('../audio/engine/base', () => ({
@@ -24,6 +26,12 @@ vi.mock('../audio/engine/base', () => ({
     parar() {
       estado.parado++;
     }
+    fluxoDeSaida() {
+      return estado.fluxoBase;
+    }
+    latenciaDeSaidaS() {
+      return 0.03;
+    }
     definirCompassos() {}
     definirEstilo() {}
     definirBpm() {}
@@ -34,7 +42,15 @@ vi.mock('../audio/input/detectorAltura', () => ({
   iniciarDetector: async (cb: (q: Quadro) => void) => {
     if (estado.falharMicrofone) throw new Error('negado');
     estado.aoQuadro = cb;
-    return { parar() {}, latenciaBaseMs: 20, fluxoParaGravar: {} };
+    return {
+      parar() {},
+      latenciaBaseMs: 20,
+      fluxoParaGravar: { soGuitarra: true },
+      misturarParaGravar(outro: unknown, atraso: number) {
+        estado.misturar.push([outro, atraso]);
+        return { misturado: true };
+      },
+    };
   },
 }));
 
@@ -222,6 +238,10 @@ describe('JamPagina', () => {
       fireEvent.click(screen.getByRole('button', { name: 'Começar jam' }));
       await screen.findByRole('button', { name: 'Parar' });
       expect(screen.getByTestId('gravacao')).toHaveTextContent('Gravando');
+      // A base entra na gravação, atrasada pela saída (30 ms) + entrada da guitarra (20 ms).
+      const [[fluxo, atraso]] = estado.misturar as [[unknown, number]];
+      expect(fluxo).toBe(estado.fluxoBase);
+      expect(atraso).toBeCloseTo(0.05);
       tocarNota(220, 1000);
       fireEvent.click(screen.getByRole('button', { name: 'Parar' }));
       expect(await screen.findByText(/Gravação salva no/)).toBeInTheDocument();

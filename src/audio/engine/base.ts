@@ -32,6 +32,7 @@ export class MotorDeBase {
   private passo = 0;
   private compassos: CompassoHarmonico[] = [];
   private estilo: IdEstilo = 'blues';
+  private destinoGravacao: MediaStreamAudioDestinationNode | null = null;
   private estat: Estatisticas = { eventos: 0, atrasados: 0, piorAtrasoMs: 0 };
 
   get estatisticas(): Estatisticas {
@@ -108,6 +109,25 @@ export class MotorDeBase {
     return Math.max(0, transporte.getTicksAtTime(tempoDoContexto) / transporte.PPQ);
   }
 
+  /**
+   * O som da base como MediaStream, para gravar junto com a guitarra (issue #45). Só existe
+   * depois de `tocar()` ter carregado os instrumentos.
+   */
+  fluxoDeSaida(): MediaStream | null {
+    if (!this.instrumentos) return null;
+    if (!this.destinoGravacao) {
+      this.destinoGravacao = Tone.getContext().createMediaStreamDestination();
+      Tone.connect(this.instrumentos.saida, this.destinoGravacao);
+    }
+    return this.destinoGravacao.stream;
+  }
+
+  /** Quanto tempo o som da base leva até sair no fone ou na caixa, em segundos. */
+  latenciaDeSaidaS(): number {
+    const bruto = Tone.getContext().rawContext as AudioContext;
+    return bruto.outputLatency || bruto.baseLatency || 0;
+  }
+
   definirBpm(bpm: number) {
     Tone.getTransport().bpm.rampTo(bpm, 0.2);
   }
@@ -181,6 +201,7 @@ async function criarInstrumentos() {
   await Tone.loaded();
 
   return {
+    saida,
     bumbo(tempo: number, suave = false) {
       const p = bateria.player('bumbo');
       p.volume.value = (suave ? -9 : -2) + variar(1);
