@@ -440,3 +440,9 @@ fieldset.controles {
   color: inherit;
   border: 1px solid currentColor;
 }
+
+/* Botão "Instalar app" (issue #35) */
+.instalar.dica {
+  font-size: 0.9rem;
+  opacity: 0.8;
+}
