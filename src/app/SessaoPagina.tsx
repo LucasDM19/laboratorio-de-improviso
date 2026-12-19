@@ -1,16 +1,29 @@
 import { useEffect, useMemo, useState } from 'react';
-import { resumirProgresso, type Sequencia, XP_ACERTO, XP_ERRO } from '../progress/pontuacao';
+import {
+  resumirProgresso,
+  type Sequencia,
+  XP_ACERTO,
+  XP_ERRO,
+  xpDaTentativa,
+} from '../progress/pontuacao';
 import { type Etapa, planejarSessao } from '../progress/sessao';
 import { abrirBanco, listarTentativas } from '../storage';
+import { JamPagina } from './JamPagina';
 import { OuvidoPagina } from './OuvidoPagina';
 import { TreinoBraco } from './TreinoBraco';
 
 interface Feito {
   acertos: number;
   total: number;
+  /** XP da etapa, quando não é uma pergunta por acerto (a missão de jam). */
+  xp?: number;
+  /** Texto da etapa feita na lista, no lugar de "acertos de total". */
+  nota?: string;
 }
 
-/** "Sessão de hoje" (issue #27): aquecimento no braço + ouvido, montados pelo histórico. */
+const xpDoFeito = (f: Feito) => f.xp ?? f.acertos * XP_ACERTO + (f.total - f.acertos) * XP_ERRO;
+
+/** "Sessão de hoje" (issues #27 e #38): braço, ouvido e jam, montados pelo histórico. */
 export function SessaoPagina() {
   const banco = useMemo(() => abrirBanco(), []);
   const [etapas, setEtapas] = useState<Etapa[] | null>(null);
@@ -36,17 +49,26 @@ export function SessaoPagina() {
       .catch(() => {});
   }, [terminou, banco]);
 
-  const acertos = feitas.reduce((s, f) => s + f.acertos, 0);
-  const total = feitas.reduce((s, f) => s + f.total, 0);
-  const xp = acertos * XP_ACERTO + (total - acertos) * XP_ERRO;
+  const perguntas = feitas.filter((f) => f.xp === undefined);
+  const acertos = perguntas.reduce((s, f) => s + f.acertos, 0);
+  const total = perguntas.reduce((s, f) => s + f.total, 0);
+  const xp = feitas.reduce((s, f) => s + xpDoFeito(f), 0);
+  const missaoFeita = feitas.find((f) => f.xp !== undefined);
   const concluir = (f: Feito) => setFeitas((x) => [...x, f]);
+  const concluirJam = ({ passou, pontuacao }: { passou: boolean; pontuacao: number }) =>
+    concluir({
+      acertos: passou ? 1 : 0,
+      total: 1,
+      xp: xpDaTentativa({ acerto: passou, exercicio: 'jam:' }),
+      nota: `${passou ? 'cumprida' : 'tentada'}, ${Math.round(pontuacao * 100)}%`,
+    });
 
   return (
     <>
       <h1>Sessão de hoje</h1>
       <p>
-        Uns 10 minutos: aquecimento no braço e treino de ouvido, escolhidos pelo seu histórico. O
-        que você errou antes aparece mais.
+        Uns 15 minutos: aquecimento no braço, treino de ouvido e uma missão de jam, escolhidos pelo
+        seu histórico. O que você errou antes aparece mais.
       </p>
       {etapas && (
         <ol className="etapas" aria-label="Etapas da sessão">
@@ -57,7 +79,8 @@ export function SessaoPagina() {
               className={i < feitas.length ? 'feita' : undefined}
             >
               {e.titulo}
-              {i < feitas.length && ` · ${feitas[i]?.acertos} de ${feitas[i]?.total}`}
+              {i < feitas.length &&
+                ` · ${feitas[i]?.nota ?? `${feitas[i]?.acertos} de ${feitas[i]?.total}`}`}
             </li>
           ))}
         </ol>
@@ -73,6 +96,8 @@ export function SessaoPagina() {
               fixo={{ tipo: atual.tipo, regiao: atual.regiao, quantidade: atual.quantidade }}
               aoTerminar={concluir}
             />
+          ) : atual.modulo === 'jam' ? (
+            <JamPagina fixo={{ missao: atual.missao }} aoTerminar={concluirJam} />
           ) : (
             <OuvidoPagina
               fixo={{ tipo: atual.tipo, nivel: atual.nivel, quantidade: atual.quantidade }}
@@ -86,13 +111,14 @@ export function SessaoPagina() {
         <section aria-labelledby="fim-sessao" className="placar">
           <h2 id="fim-sessao">Sessão concluída!</h2>
           <p data-testid="resumo-sessao">
-            {acertos} de {total} certas · +{xp} XP
+            {acertos} de {total} certas
+            {missaoFeita && ` · missão ${missaoFeita.acertos ? 'cumprida' : 'tentada'}`} · +{xp} XP
             {sequencia &&
               ` · ${sequencia.dias} ${sequencia.dias === 1 ? 'dia seguido' : 'dias seguidos'}`}
           </p>
           <p>
-            <a href="#/progresso">Ver seu progresso</a> ou toque junto com a{' '}
-            <a href="#/base">uma base</a> para fechar o dia.
+            <a href="#/progresso">Ver seu progresso</a> ou continue numa{' '}
+            <a href="#/jam">jam livre</a>.
           </p>
         </section>
       )}

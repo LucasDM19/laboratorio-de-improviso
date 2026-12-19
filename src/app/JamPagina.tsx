@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { MotorDeBase } from '../audio/engine/base';
 import { type Detector, iniciarDetector } from '../audio/input/detectorAltura';
 import { Estabilizador, type Quadro } from '../audio/input/estabilizador';
+import { MISSOES, type Missao } from '../content/missoes';
 import { ESTILOS, type IdEstilo, posicoesDoConjunto, progressaoDoEstilo, TONS } from '../core';
 import {
   alvosDoCompasso,
@@ -10,6 +11,9 @@ import {
   registrarNota,
   resumirJam,
 } from '../exercises/jam';
+import { avaliarMissao, type ResultadoMissao } from '../exercises/missoes';
+import { xpDaTentativa } from '../progress/pontuacao';
+import { abrirBanco, registrarTentativa } from '../storage';
 import { Braco, type Rotulo } from '../ui/Braco';
 import { REGIOES } from './BracoPagina';
 
@@ -21,14 +25,25 @@ const ATRASO_ESTABILIZADOR_MS = 50;
 /** Um ataque até este tempo antes da nota confirmada marca o instante real em que ela soou. */
 const JANELA_ATAQUE_MS = 150;
 
+export interface PropsJamPagina {
+  /** Na sessão de hoje: a missão já vem escolhida. */
+  fixo?: { missao: string };
+  aoTerminar?: (resultado: { passou: boolean; pontuacao: number }) => void;
+}
+
+const bpmDaMissao = (m: Missao) => m.bpm ?? ESTILOS[m.estilo].bpm;
+
 /**
- * Jam guiada (issue #37): a base toca, o braço mostra as notas do acorde da vez (cheias) e as
- * do próximo (contorno), e o app ouve a guitarra e registra cada nota com o acorde em que caiu.
+ * Jam guiada (issues #37 e #38): a base toca, o braço mostra as notas do acorde da vez (cheias)
+ * e as do próximo (contorno), e o app ouve a guitarra e registra cada nota com o acorde em que
+ * caiu. Numa missão, a jam dura algumas voltas e termina com a pontuação explicada.
  */
-export function JamPagina() {
-  const [estilo, setEstilo] = useState<IdEstilo>('blues');
-  const [tom, setTom] = useState('A');
-  const [bpm, setBpm] = useState(ESTILOS.blues.bpm);
+export function JamPagina({ fixo, aoTerminar }: PropsJamPagina = {}) {
+  const inicial = fixo ? MISSOES.find((m) => m.id === fixo.missao) : undefined;
+  const [missaoId, setMissaoId] = useState(inicial?.id ?? '');
+  const [estilo, setEstilo] = useState<IdEstilo>(inicial?.estilo ?? 'blues');
+  const [tom, setTom] = useState<string>(inicial?.tom ?? 'A');
+  const [bpm, setBpm] = useState(inicial ? bpmDaMissao(inicial) : ESTILOS.blues.bpm);
   const [regiao, setRegiao] = useState<ChaveRegiao>('v');
   const [rotulo, setRotulo] = useState<Rotulo>('grau');
   const [tocando, setTocando] = useState(false);
@@ -38,6 +53,10 @@ export function JamPagina() {
   const [soando, setSoando] = useState<number | null>(null);
   const [ultima, setUltima] = useState<NotaDaJam | null>(null);
   const [resumo, setResumo] = useState<ResumoDaJam | null>(null);
+  const [resultado, setResultado] = useState<ResultadoMissao | null>(null);
+  const [volta, setVolta] = useState(0);
+  const missao = MISSOES.find((m) => m.id === missaoId);
+  const banco = useMemo(() => abrirBanco(), []);
 
   const motor = useRef<MotorDeBase | null>(null);
   const detector = useRef<Detector | null>(null);
@@ -45,6 +64,9 @@ export function JamPagina() {
   const notas = useRef<NotaDaJam[]>([]);
   const inicio = useRef(0);
   const ultimoAtaque = useRef<number | null>(null);
+  const voltaAtual = useRef(0);
+  const pararRef = useRef<() => void>(() => {});
+  const continuar = useRef<HTMLButtonElement>(null);
 
   const compassos = useMemo(() => progressaoDoEstilo(estilo, tom), [estilo, tom]);
   const indice = compassoAtual ?? 0;
@@ -108,6 +130,29 @@ export function JamPagina() {
     setBpm(ESTILOS[novo].bpm);
   }
 
+  function escolherMissao(id: string) {
+    setMissaoId(id);
+    setResultado(null);
+    setResumo(null);
+    const m = MISSOES.find((x) => x.id === id);
+    if (!m) return;
+    setEstilo(m.estilo);
+    setTom(m.tom);
+    setBpm(bpmDaMissao(m));
+  }
+
+  /** Conta as voltas da forma; numa missão, para sozinho ao fim da última. */
+  function aoCompasso(i: number) {
+    setCompassoAtual(i);
+    if (i !== 0) return;
+    voltaAtual.current++;
+    if (missao && voltaAtual.current > missao.voltas) {
+      pararRef.current();
+      return;
+    }
+    setVolta(voltaAtual.current);
+  }
+
   async function ligarMicrofone() {
     try {
       detector.current = await iniciarDetector((q) => aoQuadro.current(q));
@@ -120,7 +165,10 @@ export function JamPagina() {
 
   async function comecar() {
     setResumo(null);
+    setResultado(null);
     setUltima(null);
+    setVolta(0);
+    voltaAtual.current = 0;
     notas.current = [];
     setCarregando(true);
     try {
@@ -131,7 +179,7 @@ export function JamPagina() {
         compassos,
         bpm,
         shuffle: ESTILOS[estilo].shuffle,
-        aoCompasso: setCompassoAtual,
+        aoCompasso,
       });
     } finally {
       setCarregando(false);
@@ -141,6 +189,7 @@ export function JamPagina() {
   }
 
   function parar() {
+    const fim = motor.current?.batidasNoInstante(performance.now()) ?? 0;
     motor.current?.parar();
     detector.current?.parar();
     detector.current = null;
@@ -149,27 +198,69 @@ export function JamPagina() {
     setCompassoAtual(null);
     setSoando(null);
     setResumo(resumirJam(notas.current));
+    if (!missao) return;
+    const r = avaliarMissao(missao, notas.current, compassos, fim);
+    setResultado(r);
+    registrarTentativa(banco, {
+      exercicio: `jam:${missao.criterio.tipo}`,
+      alvo: missao.id,
+      resposta: `${Math.round(r.pontuacao * 100)}%`,
+      acerto: r.passou,
+      latenciaMs: null,
+      data: Date.now(),
+      detalhes: { pontuacao: r.pontuacao, notas: notas.current.length, estilo, tom, bpm },
+    }).catch(() => {
+      // Sem IndexedDB a jam continua, só não guarda.
+    });
+    setTimeout(() => continuar.current?.focus(), 0);
   }
+  pararRef.current = parar;
 
   return (
     <>
-      <h1>Jam guiada</h1>
-      <p>
-        A base toca e o braço mostra as notas do acorde da vez (pontos cheios) e as do próximo
-        acorde (contorno tracejado). Mire nas notas cheias, principalmente quando o acorde muda.
-      </p>
+      {!fixo && (
+        <>
+          <h1>Jam guiada</h1>
+          <p>
+            A base toca e o braço mostra as notas do acorde da vez (pontos cheios) e as do próximo
+            acorde (contorno tracejado). Mire nas notas cheias, principalmente quando o acorde muda.
+            Escolha uma missão para ter um objetivo e uma pontuação no fim.
+          </p>
+        </>
+      )}
       <p className="legenda-jam">
         Use fone de ouvido ou uma interface de áudio: pelo microfone do celular, o som da base
         também é ouvido e atrapalha a leitura das notas.
       </p>
 
       <div className="controles">
+        {!fixo && (
+          <label>
+            Missão{' '}
+            <select
+              value={missaoId}
+              onChange={(e) => escolherMissao(e.target.value)}
+              disabled={tocando}
+            >
+              <option value="">Jam livre</option>
+              {[1, 2, 3].map((nivel) => (
+                <optgroup key={nivel} label={`Nível ${nivel}`}>
+                  {MISSOES.filter((m) => m.nivel === nivel).map((m) => (
+                    <option key={m.id} value={m.id}>
+                      {m.titulo}
+                    </option>
+                  ))}
+                </optgroup>
+              ))}
+            </select>
+          </label>
+        )}
         <label>
           Estilo{' '}
           <select
             value={estilo}
             onChange={(e) => trocarEstilo(e.target.value as IdEstilo)}
-            disabled={tocando}
+            disabled={tocando || missao !== undefined}
           >
             {Object.values(ESTILOS).map((s) => (
               <option key={s.id} value={s.id}>
@@ -180,7 +271,11 @@ export function JamPagina() {
         </label>
         <label>
           Tom{' '}
-          <select value={tom} onChange={(e) => setTom(e.target.value)} disabled={tocando}>
+          <select
+            value={tom}
+            onChange={(e) => setTom(e.target.value)}
+            disabled={tocando || missao !== undefined}
+          >
             {TONS.map((t) => (
               <option key={t} value={t}>
                 {t}
@@ -227,6 +322,16 @@ export function JamPagina() {
           </button>
         )}
       </div>
+      {missao && (
+        <section className="missao" aria-labelledby="titulo-missao" data-testid="missao">
+          <h2 id="titulo-missao">Missão: {missao.titulo}</h2>
+          <p>{missao.descricao}</p>
+          <p className="legenda-jam">
+            Dica: {missao.dica} Dura {missao.voltas} {missao.voltas === 1 ? 'volta' : 'voltas'} da
+            forma; meta de {Math.round(missao.meta * 100)}%.
+          </p>
+        </section>
+      )}
       {microfone === 'erro' && (
         <p className="feedback dica" role="status">
           Não deu para abrir o microfone. A base toca e o braço mostra os alvos, mas suas notas não
@@ -245,6 +350,7 @@ export function JamPagina() {
           {tocando && (
             <span>
               Compasso {indice + 1} de {compassos.length}
+              {missao && volta > 0 && ` · volta ${volta} de ${missao.voltas}`}
             </span>
           )}
         </div>
@@ -267,6 +373,35 @@ export function JamPagina() {
             ? 'Ouvindo…'
             : ''}
       </p>
+
+      {resultado && missao && (
+        <section
+          aria-labelledby="titulo-resultado"
+          data-testid="resultado-missao"
+          className={`resultado-missao ${resultado.passou ? 'certo' : 'errado'}`}
+        >
+          <h2 id="titulo-resultado">
+            {resultado.passou ? 'Missão cumprida!' : 'Ainda não foi desta vez'} ·{' '}
+            {Math.round(resultado.pontuacao * 100)}%
+          </h2>
+          <p>{resultado.explicacao}</p>
+          {resultado.sugestao && <p>{resultado.sugestao}</p>}
+          <p data-testid="xp-missao">
+            +{xpDaTentativa({ acerto: resultado.passou, exercicio: 'jam:' })} XP
+          </p>
+          {aoTerminar && (
+            <button
+              type="button"
+              ref={continuar}
+              onClick={() =>
+                aoTerminar({ passou: resultado.passou, pontuacao: resultado.pontuacao })
+              }
+            >
+              Continuar
+            </button>
+          )}
+        </section>
+      )}
 
       {resumo && (
         <section aria-labelledby="titulo-resumo-jam" data-testid="resumo-jam">

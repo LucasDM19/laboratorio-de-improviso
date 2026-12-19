@@ -1,9 +1,10 @@
+import { MISSOES, type Missao } from '../content/missoes';
 import { diaLocal, nivelDoXp, resumirProgresso } from './pontuacao';
 import type { TentativaParaRevisao } from './revisao';
 
 /**
- * Monta a "Sessão de hoje" (issue #27): um aquecimento curto no braço e um treino de ouvido,
- * escolhidos pelo histórico. Puro e determinístico para o mesmo dia e histórico.
+ * Monta a "Sessão de hoje" (issues #27 e #38): aquecimento no braço, treino de ouvido e uma
+ * missão de jam, escolhidos pelo histórico. Puro e determinístico para o mesmo dia e histórico.
  */
 
 export type RegiaoSessao = 'aberta' | 'v' | 'vii' | 'agudo';
@@ -22,7 +23,8 @@ export type Etapa =
       nivel: 1 | 2 | 3;
       quantidade: number;
       titulo: string;
-    };
+    }
+  | { modulo: 'jam'; tipo: 'missao'; missao: string; titulo: string };
 
 const REGIOES: RegiaoSessao[] = ['aberta', 'v', 'vii', 'agudo'];
 const NOME_REGIAO: Record<RegiaoSessao, string> = {
@@ -46,6 +48,45 @@ export function nivelDeIntervalos(tentativas: readonly TentativaParaRevisao[]): 
   return 1;
 }
 
+/** Missões cumpridas (ids distintos). */
+function cumpridas(tentativas: readonly TentativaParaRevisao[]): Set<string> {
+  return new Set(
+    tentativas.filter((t) => t.exercicio.startsWith('jam:') && t.acerto).map((t) => t.alvo),
+  );
+}
+
+/** Nível das missões: o próximo abre quando 2 missões do nível atual foram cumpridas. */
+export function nivelDeMissoes(
+  tentativas: readonly TentativaParaRevisao[],
+  missoes: readonly Missao[] = MISSOES,
+): 1 | 2 | 3 {
+  const feitas = cumpridas(tentativas);
+  let nivel: 1 | 2 | 3 = 1;
+  while (nivel < 3) {
+    const doNivel = missoes.filter((m) => m.nivel === nivel && feitas.has(m.id)).length;
+    if (doNivel < 2) break;
+    nivel = (nivel + 1) as 2 | 3;
+  }
+  return nivel;
+}
+
+/**
+ * A missão do dia: do nível atual, primeiro as ainda não cumpridas, girando pelo dia para não
+ * repetir sempre a mesma.
+ */
+export function missaoDoDia(
+  tentativas: readonly TentativaParaRevisao[],
+  dia: number,
+  missoes: readonly Missao[] = MISSOES,
+): Missao {
+  const nivel = nivelDeMissoes(tentativas, missoes);
+  const feitas = cumpridas(tentativas);
+  const doNivel = missoes.filter((m) => m.nivel === nivel);
+  const pendentes = doNivel.filter((m) => !feitas.has(m.id));
+  const lista = pendentes.length ? pendentes : doNivel;
+  return lista[((dia % lista.length) + lista.length) % lista.length] as Missao;
+}
+
 export function planejarSessao(
   tentativas: readonly TentativaParaRevisao[],
   agora: number,
@@ -64,6 +105,7 @@ export function planejarSessao(
     nivelBraco < 2 ? 'nota' : dia % 2 === 0 ? 'intervalo' : 'arpejo';
   const regiaoSegunda = REGIOES[(REGIOES.indexOf(regiao) + 1) % REGIOES.length] as RegiaoSessao;
   const nivel = nivelDeIntervalos(tentativas);
+  const missao = missaoDoDia(tentativas, dia);
   const tituloSegundo =
     segundo === 'nota'
       ? `Achar notas na ${NOME_REGIAO[regiaoSegunda]}`
@@ -94,6 +136,12 @@ export function planejarSessao(
       nivel,
       quantidade: PERGUNTAS_POR_ETAPA,
       titulo: ouvido === 'triades' ? 'Ouvido: tríades' : `Ouvido: intervalos (nível ${nivel})`,
+    },
+    {
+      modulo: 'jam',
+      tipo: 'missao',
+      missao: missao.id,
+      titulo: `Jam: ${missao.titulo}`,
     },
   ];
 }

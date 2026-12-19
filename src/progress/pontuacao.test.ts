@@ -15,8 +15,10 @@ const dia = (n: number) => n * DIA + 15 * 3_600_000;
 
 describe('XP e níveis', () => {
   it('acerto vale mais que erro, mas errar também conta', () => {
-    expect(xpDaTentativa({ acerto: true })).toBe(10);
-    expect(xpDaTentativa({ acerto: false })).toBe(3);
+    expect(xpDaTentativa({ acerto: true, exercicio: 'braco:nota' })).toBe(10);
+    expect(xpDaTentativa({ acerto: false, exercicio: 'braco:nota' })).toBe(3);
+    expect(xpDaTentativa({ acerto: true, exercicio: 'jam:escala' })).toBe(40);
+    expect(xpDaTentativa({ acerto: false, exercicio: 'jam:motivo' })).toBe(15);
   });
   it('nível n exige 100·n XP', () => {
     expect(nivelDoXp(0)).toEqual({ nivel: 1, xpNoNivel: 0, xpDoNivel: 100 });
@@ -32,6 +34,11 @@ describe('XP e níveis', () => {
     expect(habilidadeDoExercicio('ouvido:tetrades')).toBe('acordes');
     expect(habilidadeDoExercicio('braco:arpejo')).toBe('acordes');
     expect(habilidadeDoExercicio('teste:microfone')).toBeNull();
+    expect(habilidadeDoExercicio('jam:escala')).toBe('escalas');
+    expect(habilidadeDoExercicio('jam:terca-na-troca')).toBe('notas-alvo');
+    expect(habilidadeDoExercicio('jam:final-de-frase')).toBe('frase');
+    expect(habilidadeDoExercicio('jam:espaco')).toBe('frase');
+    expect(habilidadeDoExercicio('jam:motivo')).toBe('ritmo');
   });
 });
 

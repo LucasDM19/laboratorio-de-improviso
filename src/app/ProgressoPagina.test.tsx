@@ -22,7 +22,7 @@ describe('ProgressoPagina', () => {
     expect(screen.getByText('Você já praticou hoje.')).toBeInTheDocument();
     expect(screen.getByTestId('habilidade-braco')).toHaveTextContent('nível 1');
     expect(screen.getByTestId('habilidade-braco')).toHaveTextContent('10 de 100 XP para o nível 2');
-    expect(screen.queryByTestId('habilidade-ritmo')).not.toBeInTheDocument();
+    expect(screen.getByTestId('habilidade-ritmo')).toHaveTextContent('nível 1');
 
     // Restaurar um backup com uma tentativa nova (de ontem) e uma repetida.
     const backup = await exportar(db);

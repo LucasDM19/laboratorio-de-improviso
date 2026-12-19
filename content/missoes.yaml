@@ -1,0 +1,121 @@
+# Missões da jam guiada (issue #38). Cada missão tem um critério mensurável; a pontuação vai
+# de 0 a 1 e a missão é cumprida quando passa da meta. Validado por src/content/missoes.ts.
+missoes:
+  - id: pentatonica-menor-blues-a
+    titulo: "Só a pentatônica menor"
+    nivel: 1
+    estilo: blues
+    tom: A
+    voltas: 2
+    meta: 0.9
+    descricao: "Improvise no blues em Lá usando só a pentatônica menor de Lá (A C D E G)."
+    dica: 'Fique na posição V, a "caixinha" mais conhecida da pentatônica de Lá.'
+    criterio:
+      tipo: escala
+      escala: pentatonica-menor
+
+  - id: pentatonica-maior-rock-g
+    titulo: "Pentatônica maior no pop"
+    nivel: 1
+    estilo: rock
+    tom: G
+    voltas: 2
+    meta: 0.9
+    descricao: "Sobre G, D, Em e C, use só a pentatônica maior de Sol (G A B D E)."
+    dica: 'É a mesma "caixinha" da pentatônica de Mi menor, só que pensando em Sol como casa.'
+    criterio:
+      tipo: escala
+      escala: pentatonica-maior
+
+  - id: espaco-blues-e
+    titulo: "Deixe espaço"
+    nivel: 1
+    estilo: blues
+    tom: E
+    voltas: 2
+    meta: 0.7
+    descricao: "Toque frases de no máximo 2 compassos e descanse pelo menos 1 compasso entre elas."
+    dica: "Pense em pergunta e resposta. O silêncio também é parte da frase."
+    criterio:
+      tipo: espaco
+      maxBatidasTocando: 8
+      minBatidasDescanso: 4
+
+  - id: final-tonica-quinta-blues-a
+    titulo: "Termine na tônica ou na 5ª"
+    nivel: 2
+    estilo: blues
+    tom: A
+    voltas: 2
+    meta: 0.7
+    descricao: "Termine cada frase na fundamental (1) ou na 5ª do acorde da vez."
+    dica: "Antes de terminar a frase, olhe no braço onde estão o 1 e o 5 do acorde atual."
+    criterio:
+      tipo: final-de-frase
+      graus: ["1", "5"]
+
+  - id: final-notas-do-acorde-rock-c
+    titulo: "Pouse numa nota do acorde"
+    nivel: 2
+    estilo: rock
+    tom: C
+    voltas: 2
+    meta: 0.7
+    descricao: "Sobre C, G, Am e F, termine cada frase em 1, 3 ou 5 do acorde da vez."
+    dica: "No Am, a 3ª é b3 (Dó). O braço mostra os graus certos de cada acorde."
+    criterio:
+      tipo: final-de-frase
+      graus: ["1", "3", "b3", "5"]
+
+  - id: terca-na-troca-blues-a
+    titulo: "A 3ª de cada acorde"
+    nivel: 2
+    estilo: blues
+    tom: A
+    voltas: 2
+    meta: 0.5
+    descricao: "Quando o acorde mudar, toque a 3ª do novo acorde (C# no A7, F# no D7, G# no E7)."
+    dica: "Olhe o contorno tracejado no braço: é o próximo acorde. Prepare a 3ª antes da troca."
+    criterio:
+      tipo: terca-na-troca
+      janelaBatidas: 2
+
+  - id: motivo-blues-a
+    titulo: "Um motivo, vários ritmos"
+    nivel: 3
+    estilo: blues
+    tom: A
+    voltas: 3
+    meta: 1
+    descricao: "Crie um motivo de 3 notas e repita-o pelo menos 3 vezes, mudando só o ritmo."
+    dica: "Ex.: Lá, Dó, Ré. Toque rápido, depois com uma nota longa, depois começando no contratempo."
+    criterio:
+      tipo: motivo
+      tamanho: 3
+      repeticoes: 3
+
+  - id: terca-na-troca-bossa-c
+    titulo: "As 3ªs na bossa"
+    nivel: 3
+    estilo: bossa
+    tom: C
+    voltas: 2
+    meta: 0.5
+    descricao: "Na troca de acorde, toque a 3ª do acorde novo (E, F, B, G, C#...)."
+    dica: "No ii–V, a 7ª do Dm7 (Dó) desce meio tom para a 3ª do G7 (Si). É o caminho mais curto."
+    criterio:
+      tipo: terca-na-troca
+      janelaBatidas: 2
+
+  - id: final-terca-setima-bossa-c
+    titulo: "Termine nas 3ªs e 7ªs"
+    nivel: 3
+    estilo: bossa
+    tom: C
+    voltas: 2
+    meta: 0.6
+    descricao: "Na bossa, termine as frases na 3ª ou na 7ª do acorde da vez, as notas que dão a cor."
+    dica: "Em Cmaj7, Mi e Si; em Dm7, Fá e Dó; em G7, Si e Fá."
+    criterio:
+      tipo: final-de-frase
+      graus: ["3", "b3", "7", "b7"]

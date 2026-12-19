@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { nivelDeIntervalos, planejarSessao } from './sessao';
+import { MISSOES } from '../content/missoes';
+import { missaoDoDia, nivelDeIntervalos, nivelDeMissoes, planejarSessao } from './sessao';
 
 const DIA = 86_400_000;
 const t = (exercicio: string, acerto: boolean, i: number) => ({
@@ -31,13 +32,16 @@ describe('nivelDeIntervalos', () => {
 });
 
 describe('planejarSessao', () => {
-  it('sem histórico: duas etapas de notas no braço e intervalos nível 1', () => {
+  it('sem histórico: notas no braço, intervalos nível 1 e uma missão de jam nível 1', () => {
     const etapas = planejarSessao([], 0, 0);
     expect(etapas.map((e) => [e.modulo, e.tipo])).toEqual([
       ['braco', 'nota'],
       ['braco', 'nota'],
       ['ouvido', 'intervalo-melodico'],
+      ['jam', 'missao'],
     ]);
+    expect(etapas[3]).toMatchObject({ missao: missaoDoDia([], 0).id });
+    expect(missaoDoDia([], 0).nivel).toBe(1);
     expect(etapas[2]).toMatchObject({ nivel: 1, quantidade: 6 });
     expect(etapas[0]?.titulo).toBe('Aquecimento: achar notas na região aberta');
   });
@@ -66,5 +70,42 @@ describe('planejarSessao', () => {
       tipo: 'intervalo-melodico',
       nivel: 3,
     });
+  });
+});
+
+describe('missões na sessão', () => {
+  const cumprir = (alvo: string, acerto = true) => ({
+    exercicio: 'jam:escala',
+    alvo,
+    acerto,
+    data: 0,
+  });
+  const ids = (nivel: number) => MISSOES.filter((m) => m.nivel === nivel).map((m) => m.id);
+
+  it('o nível sobe com 2 missões cumpridas do nível atual', () => {
+    const [a, b] = ids(1) as [string, string];
+    expect(nivelDeMissoes([cumprir(a)])).toBe(1);
+    expect(nivelDeMissoes([cumprir(a), cumprir(a)])).toBe(1);
+    expect(nivelDeMissoes([cumprir(a), cumprir(b, false)])).toBe(1);
+    expect(nivelDeMissoes([cumprir(a), cumprir(b)])).toBe(2);
+    const [c, d] = ids(2) as [string, string];
+    expect(nivelDeMissoes([cumprir(a), cumprir(b), cumprir(c), cumprir(d)])).toBe(3);
+  });
+
+  it('prefere as não cumpridas e gira pelo dia', () => {
+    const nivel1 = ids(1);
+    const [primeira] = nivel1 as [string];
+    const restantes = nivel1.filter((id) => id !== primeira);
+    for (let dia = 0; dia < 6; dia++) {
+      expect(restantes).toContain(missaoDoDia([cumprir(primeira)], dia).id);
+    }
+    const dias = new Set([0, 1, 2].map((d) => missaoDoDia([], d).id));
+    expect(dias.size).toBe(Math.min(3, nivel1.length));
+  });
+
+  it('com tudo do nível cumprido, volta a repetir', () => {
+    const tudo = MISSOES.map((m) => cumprir(m.id));
+    expect(missaoDoDia(tudo, 0).nivel).toBe(3);
+    expect(missaoDoDia(tudo, -1).nivel).toBe(3);
   });
 });
