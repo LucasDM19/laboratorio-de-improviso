@@ -1,4 +1,20 @@
-export { abrirBanco, type BancoLab, MIGRACOES, type Tentativa, VERSAO_ATUAL } from './banco';
+export {
+  abrirBanco,
+  type BancoLab,
+  type Gravacao,
+  MIGRACOES,
+  type Tentativa,
+  VERSAO_ATUAL,
+} from './banco';
+export {
+  apagarGravacao,
+  bytesUsados,
+  formatarBytes,
+  listarGravacoes,
+  type NovaGravacao,
+  pedirArmazenamentoPersistente,
+  salvarGravacao,
+} from './gravacoes';
 export {
   type Backup,
   exportar,

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { MotorDeBase } from '../audio/engine/base';
 import { type Detector, iniciarDetector } from '../audio/input/detectorAltura';
 import { Estabilizador, type Quadro } from '../audio/input/estabilizador';
+import { type Gravador, iniciarGravacao, podeGravar } from '../audio/input/gravador';
 import { MISSOES, type Missao } from '../content/missoes';
 import { ESTILOS, type IdEstilo, posicoesDoConjunto, progressaoDoEstilo, TONS } from '../core';
 import {
@@ -13,7 +14,12 @@ import {
 } from '../exercises/jam';
 import { avaliarMissao, type ResultadoMissao } from '../exercises/missoes';
 import { xpDaTentativa } from '../progress/pontuacao';
-import { abrirBanco, registrarTentativa } from '../storage';
+import {
+  abrirBanco,
+  pedirArmazenamentoPersistente,
+  registrarTentativa,
+  salvarGravacao,
+} from '../storage';
 import { Braco, type Rotulo } from '../ui/Braco';
 import { REGIOES } from './BracoPagina';
 
@@ -55,6 +61,8 @@ export function JamPagina({ fixo, aoTerminar }: PropsJamPagina = {}) {
   const [resumo, setResumo] = useState<ResumoDaJam | null>(null);
   const [resultado, setResultado] = useState<ResultadoMissao | null>(null);
   const [volta, setVolta] = useState(0);
+  const [gravar, setGravar] = useState(true);
+  const [gravacao, setGravacao] = useState<'nenhuma' | 'gravando' | 'salva' | 'erro'>('nenhuma');
   const missao = MISSOES.find((m) => m.id === missaoId);
   const banco = useMemo(() => abrirBanco(), []);
 
@@ -67,6 +75,7 @@ export function JamPagina({ fixo, aoTerminar }: PropsJamPagina = {}) {
   const voltaAtual = useRef(0);
   const pararRef = useRef<() => void>(() => {});
   const continuar = useRef<HTMLButtonElement>(null);
+  const gravador = useRef<Gravador | null>(null);
 
   const compassos = useMemo(() => progressaoDoEstilo(estilo, tom), [estilo, tom]);
   const indice = compassoAtual ?? 0;
@@ -96,6 +105,7 @@ export function JamPagina({ fixo, aoTerminar }: PropsJamPagina = {}) {
   useEffect(
     () => () => {
       motor.current?.parar();
+      gravador.current?.cancelar();
       detector.current?.parar();
     },
     [],
@@ -186,20 +196,53 @@ export function JamPagina({ fixo, aoTerminar }: PropsJamPagina = {}) {
     }
     inicio.current = performance.now();
     setTocando(true);
+    setGravacao('nenhuma');
+    if (gravar && detector.current && podeGravar()) {
+      gravador.current = iniciarGravacao(detector.current.fluxoParaGravar);
+      if (gravador.current) setGravacao('gravando');
+    }
+  }
+
+  /** Fecha a gravação e guarda no diário, com o que se sabe da jam. */
+  async function guardarGravacao(info: { pontuacao?: number }) {
+    const g = gravador.current;
+    gravador.current = null;
+    if (!g) return;
+    try {
+      const { dados, duracaoMs } = await g.parar();
+      await salvarGravacao(banco, dados, {
+        data: Date.now(),
+        duracaoMs,
+        titulo: missao ? missao.titulo : `Jam livre · ${ESTILOS[estilo].nome} em ${tom}`,
+        estilo,
+        tom,
+        bpm,
+        notas: notas.current.length,
+        ...(missao ? { missao: missao.id } : {}),
+        ...(info.pontuacao !== undefined ? { pontuacao: info.pontuacao } : {}),
+      });
+      void pedirArmazenamentoPersistente();
+      setGravacao('salva');
+    } catch {
+      setGravacao('erro');
+    }
   }
 
   function parar() {
     const fim = motor.current?.batidasNoInstante(performance.now()) ?? 0;
     motor.current?.parar();
-    detector.current?.parar();
-    detector.current = null;
+    // A gravação fecha antes de soltar o microfone, senão o fim se perde.
+    const r = missao ? avaliarMissao(missao, notas.current, compassos, fim) : null;
+    void guardarGravacao(r ? { pontuacao: r.pontuacao } : {}).finally(() => {
+      detector.current?.parar();
+      detector.current = null;
+    });
     setMicrofone('desligado');
     setTocando(false);
     setCompassoAtual(null);
     setSoando(null);
     setResumo(resumirJam(notas.current));
-    if (!missao) return;
-    const r = avaliarMissao(missao, notas.current, compassos, fim);
+    if (!missao || !r) return;
     setResultado(r);
     registrarTentativa(banco, {
       exercicio: `jam:${missao.criterio.tipo}`,
@@ -312,6 +355,17 @@ export function JamPagina({ fixo, aoTerminar }: PropsJamPagina = {}) {
             <option value="nota">notas</option>
           </select>
         </label>
+        {podeGravar() && (
+          <label>
+            <input
+              type="checkbox"
+              checked={gravar}
+              onChange={(e) => setGravar(e.target.checked)}
+              disabled={tocando}
+            />{' '}
+            Gravar no diário
+          </label>
+        )}
         {tocando ? (
           <button type="button" onClick={parar}>
             Parar
@@ -366,6 +420,17 @@ export function JamPagina({ fixo, aoTerminar }: PropsJamPagina = {}) {
         rotuloAcessivel={`Notas de ${atual?.cifra ?? ''} e do próximo acorde`}
       />
 
+      {gravacao !== 'nenhuma' && (
+        <p data-testid="gravacao" className="legenda-jam">
+          {gravacao === 'gravando'
+            ? '● Gravando'
+            : gravacao === 'salva'
+              ? 'Gravação salva no '
+              : 'Não deu para salvar a gravação.'}
+          {gravacao === 'salva' && <a href="#/diario">diário</a>}
+          {gravacao === 'salva' && '.'}
+        </p>
+      )}
       <p data-testid="ultima-nota" aria-live="polite">
         {ultima
           ? `Você tocou ${ultima.nome}: ${ultima.doAcorde ? 'nota do acorde' : 'nota de passagem'} (grau ${ultima.grau} de ${ultima.cifra}).`

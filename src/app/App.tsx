@@ -3,6 +3,7 @@ import { intervalBetween } from '../core';
 import { AvisoNovaVersao } from './AvisoNovaVersao';
 import { BasesPagina } from './BasesPagina';
 import { BracoPagina } from './BracoPagina';
+import { DiarioPagina } from './DiarioPagina';
 import { JamPagina } from './JamPagina';
 import { OuvidoPagina } from './OuvidoPagina';
 import { ProgressoPagina } from './ProgressoPagina';
@@ -19,6 +20,7 @@ const ROTAS = {
   ouvido: { hash: '#/ouvido', titulo: 'Treinar o ouvido' },
   jam: { hash: '#/jam', titulo: 'Jam' },
   progresso: { hash: '#/progresso', titulo: 'Progresso' },
+  diario: { hash: '#/diario', titulo: 'Diário' },
   base: { hash: '#/base', titulo: 'Bases' },
 } as const;
 type Rota = keyof typeof ROTAS;
@@ -59,6 +61,9 @@ function Inicio() {
           <a href="#/jam">Jam guiada: improvisar mirando nas notas de cada acorde</a>
         </li>
         <li>
+          <a href="#/diario">Diário de gravações: ouvir e comparar suas jams</a>
+        </li>
+        <li>
           <a href="#/progresso">Ver seu progresso: XP, sequência de dias e domínio</a>
         </li>
         <li>
@@ -94,6 +99,8 @@ export function App() {
           <SessaoPagina />
         ) : rota === 'jam' ? (
           <JamPagina />
+        ) : rota === 'diario' ? (
+          <DiarioPagina />
         ) : rota === 'progresso' ? (
           <ProgressoPagina />
         ) : rota === 'ouvido' ? (

@@ -40,7 +40,7 @@ afterEach(async () => {
 describe('banco', () => {
   it('abre na versão mais recente das migrações', () => {
     expect(db.verno).toBe(VERSAO_ATUAL);
-    expect(db.tables.map((t) => t.name)).toEqual(['tentativas']);
+    expect(db.tables.map((t) => t.name).sort()).toEqual(['gravacoes', 'tentativas']);
   });
 
   it('mantém os dados ao reabrir', async () => {
