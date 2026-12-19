@@ -528,3 +528,9 @@ button.perigo {
   background: #b91c1c;
   color: white;
 }
+
+/* Botão "Instalar app" (issue #35) */
+.instalar.dica {
+  font-size: 0.9rem;
+  opacity: 0.8;
+}

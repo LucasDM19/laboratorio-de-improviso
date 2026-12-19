@@ -4,6 +4,7 @@ import { AvisoNovaVersao } from './AvisoNovaVersao';
 import { BasesPagina } from './BasesPagina';
 import { BracoPagina } from './BracoPagina';
 import { DiarioPagina } from './DiarioPagina';
+import { InstalarApp } from './InstalarApp';
 import { JamPagina } from './JamPagina';
 import { OuvidoPagina } from './OuvidoPagina';
 import { ProgressoPagina } from './ProgressoPagina';
@@ -44,6 +45,7 @@ function Inicio() {
           Começar a sessão de hoje (15 min)
         </a>
       </p>
+      <InstalarApp />
       <ul>
         <li>
           <a href="#/teste-microfone">Fazer o teste do microfone com a guitarra</a>
