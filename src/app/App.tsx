@@ -3,6 +3,7 @@ import { intervalBetween } from '../core';
 import { AvisoNovaVersao } from './AvisoNovaVersao';
 import { BasesPagina } from './BasesPagina';
 import { BracoPagina } from './BracoPagina';
+import { DiagnosticoPagina } from './DiagnosticoPagina';
 import { DiarioPagina } from './DiarioPagina';
 import { InstalarApp } from './InstalarApp';
 import { JamPagina } from './JamPagina';
@@ -25,7 +26,10 @@ const ROTAS = {
   progresso: { hash: '#/progresso', titulo: 'Progresso' },
   diario: { hash: '#/diario', titulo: 'Diário' },
   base: { hash: '#/base', titulo: 'Bases' },
+  diagnostico: { hash: '#/diagnostico', titulo: 'Diagnóstico' },
 } as const;
+/** Páginas que se abrem por link, sem lugar no menu. */
+const FORA_DO_MENU: ReadonlySet<string> = new Set(['diagnostico']);
 type Rota = keyof typeof ROTAS;
 
 function rotaAtual(): Rota {
@@ -54,7 +58,8 @@ function Inicio() {
       </p>
       <p>
         Ou siga a <a href="#/trilha">trilha de improviso</a>: lições curtas, em ordem, cada uma com
-        uma prática.
+        uma prática. Primeira vez aqui? O <a href="#/diagnostico">diagnóstico de 10 minutos</a> diz
+        em que nível começar.
       </p>
       <InstalarApp />
       <ul>
@@ -103,11 +108,13 @@ export function App() {
   return (
     <>
       <nav aria-label="Principal">
-        {(Object.keys(ROTAS) as Rota[]).map((r) => (
-          <a key={r} href={ROTAS[r].hash} aria-current={rota === r ? 'page' : undefined}>
-            {ROTAS[r].titulo}
-          </a>
-        ))}
+        {(Object.keys(ROTAS) as Rota[])
+          .filter((r) => !FORA_DO_MENU.has(r))
+          .map((r) => (
+            <a key={r} href={ROTAS[r].hash} aria-current={rota === r ? 'page' : undefined}>
+              {ROTAS[r].titulo}
+            </a>
+          ))}
       </nav>
       <AvisoNovaVersao />
       <main>
@@ -115,6 +122,8 @@ export function App() {
           <TesteMicrofone />
         ) : rota === 'sessao' ? (
           <SessaoPagina />
+        ) : rota === 'diagnostico' ? (
+          <DiagnosticoPagina />
         ) : rota === 'trilha' ? (
           <TrilhaPagina licaoId={licao} />
         ) : rota === 'jam' ? (

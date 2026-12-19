@@ -1,5 +1,6 @@
 import { FONTES } from '../content/carregar';
 import { LICOES, type Licao, type Pratica } from '../content/licoes';
+import { nivelDoDiagnostico } from './diagnostico';
 import type { TentativaParaRevisao } from './revisao';
 
 /**
@@ -9,7 +10,7 @@ import type { TentativaParaRevisao } from './revisao';
 
 export const EXERCICIO_LICAO = 'licao';
 
-type TentativaDaTrilha = Pick<TentativaParaRevisao, 'exercicio' | 'alvo' | 'acerto'>;
+type TentativaDaTrilha = Pick<TentativaParaRevisao, 'exercicio' | 'alvo' | 'acerto' | 'data'>;
 
 export function licoesConcluidas(tentativas: readonly TentativaDaTrilha[]): Set<string> {
   return new Set(
@@ -17,13 +18,17 @@ export function licoesConcluidas(tentativas: readonly TentativaDaTrilha[]): Set<
   );
 }
 
-/** A primeira lição ainda não concluída, na ordem da trilha; null quando acabou. */
+/**
+ * A primeira lição ainda não concluída, na ordem da trilha; null quando acabou. Os níveis abaixo
+ * do que o diagnóstico indicou ficam opcionais e não entram aqui.
+ */
 export function proximaLicao(
   tentativas: readonly TentativaDaTrilha[],
   licoes: readonly Licao[] = LICOES,
 ): Licao | null {
   const feitas = licoesConcluidas(tentativas);
-  return licoes.find((l) => !feitas.has(l.id)) ?? null;
+  const inicio = nivelDoDiagnostico(tentativas) ?? 1;
+  return licoes.find((l) => l.nivel >= inicio && !feitas.has(l.id)) ?? null;
 }
 
 export interface NivelDaTrilha {

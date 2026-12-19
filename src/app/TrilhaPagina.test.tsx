@@ -2,7 +2,7 @@ import 'fake-indexeddb/auto';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { LICOES } from '../content/licoes';
-import { abrirBanco, listarTentativas } from '../storage';
+import { abrirBanco, listarTentativas, registrarTentativa } from '../storage';
 import { TrilhaPagina } from './TrilhaPagina';
 
 type Fim = (r: { acertos: number; total: number }) => void;
@@ -48,6 +48,9 @@ describe('TrilhaPagina', () => {
     expect(screen.getByRole('heading', { name: /Nível 1: Pentatônica/ })).toBeInTheDocument();
     expect(await screen.findByTestId('continuar-trilha')).toHaveTextContent(
       `Começar: ${primeira.titulo}`,
+    );
+    expect(screen.getByTestId('diagnostico-trilha')).toHaveTextContent(
+      'Faça o diagnóstico de 10 minutos',
     );
     expect(screen.getByRole('link', { name: primeira.titulo })).toHaveAttribute(
       'href',
@@ -117,5 +120,25 @@ describe('TrilhaPagina', () => {
   it('id desconhecido mostra a lista', () => {
     render(<TrilhaPagina licaoId="nao-existe" />);
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Trilha de improviso');
+  });
+
+  it('com diagnóstico no nível 2, a próxima lição é do nível 2 e o 1 fica opcional', async () => {
+    await registrarTentativa(abrirBanco(), {
+      exercicio: 'diagnostico',
+      alvo: '2',
+      resposta: null,
+      acerto: true,
+      latenciaMs: null,
+      data: Date.now(),
+    });
+    render(<TrilhaPagina />);
+    const nivel2 = LICOES.find((l) => l.nivel === 2);
+    expect(await screen.findByTestId('continuar-trilha')).toHaveTextContent(
+      `Continuar: ${nivel2?.titulo}`,
+    );
+    expect(screen.getByTestId('diagnostico-trilha')).toHaveTextContent(
+      'você começa no nível 2; os níveis abaixo ficam como revisão opcional',
+    );
+    expect(screen.getByText(/opcional \(revisão\)/)).toBeInTheDocument();
   });
 });

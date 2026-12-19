@@ -8,7 +8,7 @@ import {
   proximaLicao,
 } from './trilha';
 
-const feita = (alvo: string, acerto = true) => ({ exercicio: 'licao', alvo, acerto });
+const feita = (alvo: string, acerto = true) => ({ exercicio: 'licao', alvo, acerto, data: 1 });
 const [primeira, segunda] = LICOES as [(typeof LICOES)[number], (typeof LICOES)[number]];
 
 describe('trilha', () => {
@@ -16,7 +16,7 @@ describe('trilha', () => {
     const ts = [
       feita(primeira.id),
       feita(segunda.id, false),
-      { exercicio: 'braco:nota', alvo: segunda.id, acerto: true },
+      { exercicio: 'braco:nota', alvo: segunda.id, acerto: true, data: 1 },
     ];
     expect(licoesConcluidas(ts)).toEqual(new Set([primeira.id]));
   });
@@ -25,6 +25,18 @@ describe('trilha', () => {
     expect(proximaLicao([])?.id).toBe(primeira.id);
     expect(proximaLicao([feita(primeira.id)])?.id).toBe(segunda.id);
     expect(proximaLicao(LICOES.map((l) => feita(l.id)))).toBeNull();
+  });
+
+  it('o diagnóstico pula os níveis abaixo dele', () => {
+    const diag = (nivel: number, data: number) => ({
+      exercicio: 'diagnostico',
+      alvo: String(nivel),
+      acerto: true,
+      data,
+    });
+    expect(proximaLicao([diag(2, 1)])?.nivel).toBe(2);
+    // Vale o mais recente.
+    expect(proximaLicao([diag(3, 1), diag(1, 2)])?.id).toBe(primeira.id);
   });
 
   it('níveis com tema e contagem de feitas', () => {
