@@ -322,6 +322,23 @@ describe('troca de acordes (issue #47)', () => {
       expect(r.sugestao).toBe('No compasso 3 (A7), faltou uma nota de A C# E G.');
     });
 
+    it('nota um pouco antes do compasso vale para ele, se for do acorde dele', () => {
+      const r = avaliarMissao(
+        m,
+        tocar(
+          [
+            [57, 3.6], // Lá no fim do compasso 1: vale para o 1 e para o 2 (A7)
+            [66, 15.7], // Fá# antes do D7: não é do A7, vale só para o compasso 5
+          ],
+          dois,
+        ),
+        dois,
+        20,
+      );
+      expect(r.explicacao).toBe('3 de 5 compassos tiveram pelo menos uma nota do acorde da vez.');
+      expect(r.sugestao).toBe('No compasso 3 (A7), faltou uma nota de A C# E G.');
+    });
+
     it('compasso incompleto no fim só conta se teve nota', () => {
       const um = progressaoDoEstilo('blues', 'A', { degrau: 'um-acorde' });
       const r = avaliarMissao(

@@ -11,6 +11,9 @@ import { alvosDoCompasso, BATIDAS_POR_COMPASSO, type NotaDaJam, notasComuns } fr
 /** Silêncio, em batidas, que separa uma frase da seguinte. */
 export const PAUSA_ENTRE_FRASES = 1.5;
 
+/** Quanto antes do compasso (em tempos) uma nota ainda conta para ele nas missões por compasso. */
+export const ANTECIPACAO_BATIDAS = 0.5;
+
 export interface Frase {
   notas: NotaDaJam[];
   /** Batida da primeira e da última nota. */
@@ -198,9 +201,19 @@ function avaliarAcordeAAcorde(
 ): Avaliacao {
   const total = compassos.length;
   const ultimo = Math.ceil(batidasTotais / BATIDAS_POR_COMPASSO);
-  const comNota = new Set(
-    notas.filter((n) => n.doAcorde).map((n) => Math.floor(n.batidas / BATIDAS_POR_COMPASSO)),
-  );
+  // Uma nota tocada até meio tempo antes do compasso também vale para ele: antecipar o acorde é
+  // comum, e a latência do aparelho pode jogar uma nota no tempo 1 para o fim do compasso anterior.
+  const comNota = new Set<number>();
+  for (const n of notas) {
+    const ks = new Set([
+      Math.floor(n.batidas / BATIDAS_POR_COMPASSO),
+      Math.floor((n.batidas + ANTECIPACAO_BATIDAS) / BATIDAS_POR_COMPASSO),
+    ]);
+    for (const k of ks) {
+      const cp = compassos[k % total] as CompassoHarmonico;
+      if (alvosDoCompasso(cp).notas.some((x) => croma(x) === n.midi % 12)) comNota.add(k);
+    }
+  }
   // Só conta compassos inteiros; o último, se a jam parou no meio, só conta se teve nota.
   const contados = Array.from({ length: ultimo }, (_, k) => k).filter(
     (k) => (k + 1) * BATIDAS_POR_COMPASSO <= batidasTotais || comNota.has(k),

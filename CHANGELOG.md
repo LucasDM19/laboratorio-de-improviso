@@ -6,6 +6,7 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/); 
 
 ### Alterado
 
+- Missões "uma nota por compasso": uma nota tocada até meio tempo antes do compasso agora também vale para ele, se for do acorde dele. Antecipar o acorde é comum, e a latência do celular podia jogar uma nota do tempo 1 para o fim do compasso anterior e tirar pontos.
 - Base de blues com som de verdade: bateria (chimbal, caixa com nota fantasma, bumbo) e piano gravados da Versilian Community Sample Library (CC0) no lugar dos sons sintetizados, com pequenas variações de tempo e intensidade, ambiência de sala e aviso de "Carregando sons…" (cerca de 400 KB, baixados só ao tocar).
 
 ### Adicionado
