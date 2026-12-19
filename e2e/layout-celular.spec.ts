@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-const ROTAS = ['#/', '#/teste-microfone', '#/braco', '#/treino-braco', '#/base'];
+const ROTAS = ['#/', '#/teste-microfone', '#/braco', '#/treino-braco', '#/base', '#/jam'];
 
 for (const rota of ROTAS) {
   test(`sem rolagem lateral no celular: ${rota}`, async ({ page }, info) => {

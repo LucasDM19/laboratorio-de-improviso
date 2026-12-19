@@ -3,6 +3,7 @@ import { intervalBetween } from '../core';
 import { AvisoNovaVersao } from './AvisoNovaVersao';
 import { BasesPagina } from './BasesPagina';
 import { BracoPagina } from './BracoPagina';
+import { JamPagina } from './JamPagina';
 import { OuvidoPagina } from './OuvidoPagina';
 import { ProgressoPagina } from './ProgressoPagina';
 import { SessaoPagina } from './SessaoPagina';
@@ -16,6 +17,7 @@ const ROTAS = {
   braco: { hash: '#/braco', titulo: 'Explorar o braço' },
   'treino-braco': { hash: '#/treino-braco', titulo: 'Treinar o braço' },
   ouvido: { hash: '#/ouvido', titulo: 'Treinar o ouvido' },
+  jam: { hash: '#/jam', titulo: 'Jam' },
   progresso: { hash: '#/progresso', titulo: 'Progresso' },
   base: { hash: '#/base', titulo: 'Bases' },
 } as const;
@@ -54,6 +56,9 @@ function Inicio() {
           <a href="#/ouvido">Treinar o ouvido: intervalos e acordes</a>
         </li>
         <li>
+          <a href="#/jam">Jam guiada: improvisar mirando nas notas de cada acorde</a>
+        </li>
+        <li>
           <a href="#/progresso">Ver seu progresso: XP, sequência de dias e domínio</a>
         </li>
         <li>
@@ -87,6 +92,8 @@ export function App() {
           <TesteMicrofone />
         ) : rota === 'sessao' ? (
           <SessaoPagina />
+        ) : rota === 'jam' ? (
+          <JamPagina />
         ) : rota === 'progresso' ? (
           <ProgressoPagina />
         ) : rota === 'ouvido' ? (
