@@ -15,6 +15,7 @@ import {
   respostaPorNotaTocada,
   type TipoOuvido,
 } from '../exercises/ouvido';
+import { XP_ACERTO, XP_ERRO } from '../progress/pontuacao';
 import { abrirBanco, registrarTentativa } from '../storage';
 import { carregarRevisao } from './revisao';
 
@@ -287,6 +288,10 @@ export function OuvidoPagina() {
           <h2 id="titulo-placar-ouvido">Resultado</h2>
           <p data-testid="placar">
             {total} de {perguntas.length} certas
+          </p>
+          <p data-testid="xp-rodada">
+            +{total * XP_ACERTO + (perguntas.length - total) * XP_ERRO} XP.{' '}
+            <a href="#/progresso">Ver seu progresso</a>
           </p>
         </section>
       )}

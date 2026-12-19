@@ -13,7 +13,8 @@ main {
 }
 nav {
   display: flex;
-  gap: 1rem;
+  flex-wrap: wrap;
+  gap: 0.4rem 1rem;
   padding: 0.75rem 1rem;
   border-bottom: 1px solid color-mix(in srgb, currentColor 20%, transparent);
 }
@@ -33,6 +34,16 @@ select:focus-visible,
 a:focus-visible {
   outline: 3px solid #2563eb;
   outline-offset: 2px;
+}
+.controles label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  max-width: 100%;
+}
+.controles select {
+  min-width: 0;
+  max-width: 100%;
 }
 .controles {
   display: flex;
@@ -322,4 +333,58 @@ fieldset.opcoes {
   font-size: 0.9rem;
   border-left: 4px solid #7c3aed;
   padding-left: 0.6rem;
+}
+.cartoes-progresso {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  gap: 0.75rem;
+}
+.cartao {
+  border: 1px solid color-mix(in srgb, currentColor 25%, transparent);
+  border-radius: 0.6rem;
+  padding: 0.8rem 1rem;
+  margin: 0;
+}
+.cartao-numero {
+  font-size: 2rem;
+  font-weight: 700;
+}
+.cartao-detalhe {
+  display: block;
+  font-size: 0.85rem;
+  opacity: 0.8;
+}
+.habilidades {
+  list-style: none;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+  gap: 0.75rem;
+}
+.habilidades li {
+  border: 1px solid color-mix(in srgb, currentColor 25%, transparent);
+  border-radius: 0.6rem;
+  padding: 0.6rem 1rem;
+}
+.habilidades h3 {
+  margin: 0 0 0.4rem;
+}
+.habilidades label {
+  display: block;
+  font-size: 0.9rem;
+  margin: 0.3rem 0;
+}
+.habilidades progress,
+.habilidades meter {
+  display: block;
+  width: 100%;
+}
+.nivel {
+  font-size: 0.85rem;
+  font-weight: 400;
+  opacity: 0.8;
+}
+/* Fieldset tem min-width: min-content por padrão; sem isto, selects longos estouram a tela no celular. */
+fieldset.controles {
+  min-width: 0;
 }
