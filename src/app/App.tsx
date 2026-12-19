@@ -3,6 +3,7 @@ import { intervalBetween } from '../core';
 import { BaseBluesPagina } from './BaseBluesPagina';
 import { BracoPagina } from './BracoPagina';
 import { OuvidoPagina } from './OuvidoPagina';
+import { ProgressoPagina } from './ProgressoPagina';
 import { TesteMicrofone } from './TesteMicrofone';
 import { TreinoBraco } from './TreinoBraco';
 
@@ -12,6 +13,7 @@ const ROTAS = {
   braco: { hash: '#/braco', titulo: 'Explorar o braço' },
   'treino-braco': { hash: '#/treino-braco', titulo: 'Treinar o braço' },
   ouvido: { hash: '#/ouvido', titulo: 'Treinar o ouvido' },
+  progresso: { hash: '#/progresso', titulo: 'Progresso' },
   base: { hash: '#/base', titulo: 'Base de blues' },
 } as const;
 type Rota = keyof typeof ROTAS;
@@ -44,6 +46,9 @@ function Inicio() {
           <a href="#/ouvido">Treinar o ouvido: intervalos e acordes</a>
         </li>
         <li>
+          <a href="#/progresso">Ver seu progresso: XP, sequência de dias e domínio</a>
+        </li>
+        <li>
           <a href="#/base">Tocar junto com uma base de blues</a>
         </li>
       </ul>
@@ -71,6 +76,8 @@ export function App() {
       <main>
         {rota === 'teste-microfone' ? (
           <TesteMicrofone />
+        ) : rota === 'progresso' ? (
+          <ProgressoPagina />
         ) : rota === 'ouvido' ? (
           <OuvidoPagina />
         ) : rota === 'treino-braco' ? (

@@ -20,6 +20,7 @@ import {
   posicoesDoMidi,
   type TipoExercicio,
 } from '../exercises/braco';
+import { XP_ACERTO, XP_ERRO } from '../progress/pontuacao';
 import { abrirBanco, registrarTentativa } from '../storage';
 import { Braco } from '../ui/Braco';
 import { REGIOES } from './BracoPagina';
@@ -327,7 +328,10 @@ export function TreinoBraco() {
             {latencia !== null &&
               ` · tempo mediano para acertar: ${(latencia / 1000).toFixed(1)} s`}
           </p>
-          <p>Suas tentativas ficam guardadas neste aparelho para acompanhar a evolução.</p>
+          <p data-testid="xp-rodada">
+            +{acertos * XP_ACERTO + (perguntas.length - acertos) * XP_ERRO} XP.{' '}
+            <a href="#/progresso">Ver seu progresso</a>
+          </p>
         </section>
       )}
     </>
