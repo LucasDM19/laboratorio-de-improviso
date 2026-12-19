@@ -3,6 +3,7 @@ import { intervalBetween } from '../core';
 import { AvisoNovaVersao } from './AvisoNovaVersao';
 import { BasesPagina } from './BasesPagina';
 import { BracoPagina } from './BracoPagina';
+import { InstalarApp } from './InstalarApp';
 import { OuvidoPagina } from './OuvidoPagina';
 import { ProgressoPagina } from './ProgressoPagina';
 import { SessaoPagina } from './SessaoPagina';
@@ -40,6 +41,7 @@ function Inicio() {
           Começar a sessão de hoje (10 min)
         </a>
       </p>
+      <InstalarApp />
       <ul>
         <li>
           <a href="#/teste-microfone">Fazer o teste do microfone com a guitarra</a>
