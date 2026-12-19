@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Laboratório de Improviso">
+  <title>Laboratório de Improviso</title>
+  <rect width="512" height="512" fill="#1e3a8a"/>
+  <!-- palheta -->
+  <path d="M256 92c-86 0-140 30-140 86 0 78 92 212 140 242 48-30 140-164 140-242 0-56-54-86-140-86z" fill="#f59e0b"/>
+  <!-- cordas -->
+  <g stroke="#1e3a8a" stroke-width="10" stroke-linecap="round">
+    <line x1="196" y1="150" x2="196" y2="290"/>
+    <line x1="236" y1="150" x2="236" y2="330"/>
+    <line x1="276" y1="150" x2="276" y2="330"/>
+    <line x1="316" y1="150" x2="316" y2="290"/>
+  </g>
+  <circle cx="236" cy="210" r="18" fill="#1e3a8a"/>
+  <circle cx="316" cy="250" r="18" fill="#1e3a8a"/>
+</svg>

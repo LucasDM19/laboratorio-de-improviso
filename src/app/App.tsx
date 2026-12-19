@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { intervalBetween } from '../core';
+import { AvisoNovaVersao } from './AvisoNovaVersao';
 import { BaseBluesPagina } from './BaseBluesPagina';
 import { BracoPagina } from './BracoPagina';
 import { OuvidoPagina } from './OuvidoPagina';
@@ -80,6 +81,7 @@ export function App() {
           </a>
         ))}
       </nav>
+      <AvisoNovaVersao />
       <main>
         {rota === 'teste-microfone' ? (
           <TesteMicrofone />
