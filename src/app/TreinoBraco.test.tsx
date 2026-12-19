@@ -33,7 +33,7 @@ describe('TreinoBraco', () => {
     const perguntas = gerarPerguntas('nota', 10, SEED, V);
     render(<TreinoBraco />);
     fireEvent.click(screen.getByRole('button', { name: 'Começar' }));
-    expect(screen.getByTestId('enunciado')).toHaveTextContent(perguntas[0]?.enunciado ?? '');
+    expect(await screen.findByTestId('enunciado')).toHaveTextContent(perguntas[0]?.enunciado ?? '');
 
     // Primeira: erra de propósito (uma casa acima da resposta certa).
     const certa = respostaCerta(perguntas[0] as Pergunta);
@@ -71,11 +71,15 @@ describe('TreinoBraco', () => {
   });
 
   it('arpejo: avança nota a nota e mostra os graus já tocados', async () => {
-    const [p] = gerarPerguntas('arpejo', 1, SEED, V) as Extract<Pergunta, { tipo: 'arpejo' }>[];
+    // Com o histórico vazio, a revisão dá peso igual a tudo.
+    const [p] = gerarPerguntas('arpejo', 1, SEED, V, () => 1) as Extract<
+      Pergunta,
+      { tipo: 'arpejo' }
+    >[];
     render(<TreinoBraco />);
     fireEvent.change(screen.getByLabelText('Tipo'), { target: { value: 'arpejo' } });
     fireEvent.click(screen.getByRole('button', { name: 'Começar' }));
-    const passos = screen.getByRole('list', { name: 'Notas do arpejo' });
+    const passos = await screen.findByRole('list', { name: 'Notas do arpejo' });
     expect(passos.querySelector('[aria-current="step"]')).toHaveTextContent('1');
     for (const nota of p?.notas ?? []) {
       const pos = posicoesDaClasse(nota, V)[0];
@@ -87,7 +91,7 @@ describe('TreinoBraco', () => {
     expect(screen.getByRole('button', { name: 'Próxima' })).toBeInTheDocument();
   });
 
-  it('intervalo: destaca a casa de partida', () => {
+  it('intervalo: destaca a casa de partida', async () => {
     const [p] = gerarPerguntas('intervalo', 1, SEED, V) as Extract<
       Pergunta,
       { tipo: 'intervalo' }
@@ -95,6 +99,7 @@ describe('TreinoBraco', () => {
     render(<TreinoBraco />);
     fireEvent.change(screen.getByLabelText('Tipo'), { target: { value: 'intervalo' } });
     fireEvent.click(screen.getByRole('button', { name: 'Começar' }));
+    await screen.findByTestId('enunciado');
     expect(casa(p?.origem.corda ?? 0, p?.origem.casa ?? 0)).toHaveClass('alvo');
     const r = respostaCerta(p as Pergunta);
     fireEvent.click(casa(r?.corda ?? 0, r?.casa ?? 0));

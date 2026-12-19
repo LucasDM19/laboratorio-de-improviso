@@ -10,6 +10,7 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/); 
 
 ### Adicionado
 
+- Revisão espaçada (#25): caixas de Leitner por item (nota, intervalo, cifra, tipo de acorde) calculadas a partir das tentativas guardadas. O que você erra volta mais vezes nos treinos do braço e do ouvido, e a rodada avisa o que está sendo revisado.
 - Página "Treinar o ouvido" (#24): intervalos melódicos e harmônicos em 3 níveis (começa com 3ªs, 5ª e oitava) e qualidade de tríades e tétrades, tocados com o piano gravado. Resposta clicando ou, nos intervalos, tocando a nota de cima na guitarra (nota errada pelo microfone vira dica). Cada resposta explica como reconhecer o som ("3ª maior: aberto e alegre, como o começo de 'Oh! When the Saints'") e fica guardada no aparelho.
 - Página "Treinar o braço" (#17): rodadas de 10 perguntas geradas com seed para achar uma nota (qualquer posição da região vale), tocar um intervalo a partir de uma casa e tocar um arpejo nota a nota. Resposta clicando no braço ou tocando no instrumento (pelo microfone, notas do caminho viram dica e não erro; 20 s de limite). Cada erro vem com explicação ("você tocou a 4ª justa; a 3ª maior está 1 casa abaixo"), a resposta aparece no braço e cada tentativa fica guardada no aparelho.
 - Armazenamento local das tentativas de exercício no IndexedDB com Dexie (#18): migrações versionadas, consulta por exercício e data, e exportação/importação de backup em JSON (mesclar sem duplicar ou substituir, com validação antes de gravar).

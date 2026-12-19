@@ -8,7 +8,7 @@ import {
   solfejoDaClasse,
   type TipoAcorde,
 } from '../core';
-import { criarAleatorio, inteiroEntre } from './aleatorio';
+import { criarAleatorio, escolherPonderado, inteiroEntre } from './aleatorio';
 
 /**
  * Exercícios do módulo Braço (issue #17): o app pede, a pessoa toca (no instrumento ou
@@ -108,13 +108,17 @@ export function posicoesDoMidi(midi: number, regiao: RegiaoExercicio): PosicaoNo
     .map(({ corda, casa }) => ({ corda, casa }));
 }
 
-function escolher<T>(aleatorio: () => number, lista: readonly T[]): T {
-  return lista[inteiroEntre(aleatorio, 0, lista.length - 1)] as T;
-}
+/** Peso de cada item na revisão espaçada (classe, intervalo ou cifra); padrão: todos iguais. */
+export type Ponderador = (item: string) => number;
 
-function gerarUma(tipo: TipoExercicio, aleatorio: () => number, regiao: RegiaoExercicio): Pergunta {
+function gerarUma(
+  tipo: TipoExercicio,
+  aleatorio: () => number,
+  regiao: RegiaoExercicio,
+  ponderar?: Ponderador,
+): Pergunta {
   if (tipo === 'nota') {
-    const classe = escolher(aleatorio, CLASSES);
+    const classe = escolherPonderado(aleatorio, CLASSES, ponderar);
     return {
       tipo,
       classe,
@@ -129,7 +133,7 @@ function gerarUma(tipo: TipoExercicio, aleatorio: () => number, regiao: RegiaoEx
         corda: inteiroEntre(aleatorio, 2, 6),
         casa: inteiroEntre(aleatorio, regiao.casaMin, regiao.casaMax),
       };
-      const intervalo = escolher(aleatorio, INTERVALOS);
+      const intervalo = escolherPonderado(aleatorio, INTERVALOS, ponderar);
       const midiOrigem = midiNaPosicao(origem);
       const midiAlvo = midiOrigem + (Interval.semitones(intervalo) ?? 0);
       if (posicoesDoMidi(midiAlvo, regiao).length === 0) continue;
@@ -144,9 +148,13 @@ function gerarUma(tipo: TipoExercicio, aleatorio: () => number, regiao: RegiaoEx
       };
     }
   }
-  const raiz = escolher(aleatorio, CLASSES);
-  const tipoAcorde = escolher(aleatorio, ACORDES);
-  const c = acorde(raiz, tipoAcorde);
+  // Cada combinação de raiz e tipo é um item de revisão (a cifra, ex.: "Am7").
+  const combinacoes = CLASSES.flatMap((r) => ACORDES.map((t) => ({ r, t, c: acorde(r, t) })));
+  const {
+    r: raiz,
+    t: tipoAcorde,
+    c,
+  } = escolherPonderado(aleatorio, combinacoes, ponderar ? (x) => ponderar(x.c.nome) : undefined);
   return {
     tipo,
     raiz,
@@ -165,12 +173,13 @@ export function gerarPerguntas(
   quantidade: number,
   seed: number,
   regiao: RegiaoExercicio,
+  ponderar?: Ponderador,
 ): Pergunta[] {
   if (regiao.casaMin < 0 || regiao.casaMax < regiao.casaMin) {
     throw new Error(`Região inválida: ${regiao.casaMin}–${regiao.casaMax}`);
   }
   const aleatorio = criarAleatorio(seed);
-  return Array.from({ length: quantidade }, () => gerarUma(tipo, aleatorio, regiao));
+  return Array.from({ length: quantidade }, () => gerarUma(tipo, aleatorio, regiao, ponderar));
 }
 
 /** "Toque a nota X": qualquer oitava vale. */

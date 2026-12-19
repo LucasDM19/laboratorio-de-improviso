@@ -1,6 +1,6 @@
 import { Interval } from 'tonal';
 import { acorde, nomeDoMidi, solfejoDaClasse, TIPOS_ACORDE, type TipoAcorde } from '../core';
-import { criarAleatorio, inteiroEntre } from './aleatorio';
+import { criarAleatorio, escolherPonderado, inteiroEntre } from './aleatorio';
 import { nomeDoIntervalo } from './braco';
 
 /**
@@ -75,16 +75,14 @@ export function nomeDaResposta(p: PerguntaOuvido, resposta: string): string {
   return resposta === '4A' ? 'trítono' : nomeDoIntervalo(resposta);
 }
 
-function escolher<T>(aleatorio: () => number, lista: readonly T[]): T {
-  return lista[inteiroEntre(aleatorio, 0, lista.length - 1)] as T;
-}
-
 /** Perguntas com seed. A nota mais grave fica entre Dó3 e Mi4 (região confortável no piano). */
 export function gerarPerguntasOuvido(
   tipo: TipoOuvido,
   quantidade: number,
   seed: number,
   nivel: NivelOuvido = 1,
+  /** Peso de cada resposta na revisão espaçada; padrão: todas iguais. */
+  ponderar?: (item: string) => number,
 ): PerguntaOuvido[] {
   const aleatorio = criarAleatorio(seed);
   return Array.from({ length: quantidade }, (): PerguntaOuvido => {
@@ -93,7 +91,7 @@ export function gerarPerguntasOuvido(
       return {
         tipo,
         raiz: inteiroEntre(aleatorio, 48, 60),
-        resposta: escolher(aleatorio, opcoes),
+        resposta: escolherPonderado(aleatorio, opcoes, ponderar),
         opcoes,
       };
     }
@@ -101,7 +99,7 @@ export function gerarPerguntasOuvido(
     return {
       tipo,
       grave: inteiroEntre(aleatorio, 48, 64),
-      resposta: escolher(aleatorio, opcoes),
+      resposta: escolherPonderado(aleatorio, opcoes, ponderar),
       opcoes,
     };
   });

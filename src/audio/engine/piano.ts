@@ -39,3 +39,8 @@ export async function tocarNotas(
     s.triggerAttackRelease(freq(m), duracao, agora + i * passo, 0.8);
   });
 }
+
+/** Libera o áudio ainda dentro do clique (exigência do Safari), antes de qualquer espera. */
+export function prepararAudio(): void {
+  Tone.start().catch(() => {});
+}
