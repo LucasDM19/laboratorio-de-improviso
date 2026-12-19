@@ -1,6 +1,30 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { HABILIDADES_ATIVAS, type Resumo, resumirProgresso } from '../progress/pontuacao';
-import { abrirBanco, exportar, importar, listarTentativas } from '../storage';
+import {
+  abrirBanco,
+  type Backup,
+  bytesUsados,
+  exportar,
+  formatarBytes,
+  importar,
+  lerBackup,
+  listarGravacoes,
+  listarTentativas,
+  type ResumoDoBackup,
+} from '../storage';
+
+const dataCurta = (ms: number) => new Date(ms).toLocaleDateString('pt-BR');
+
+function descreverBackup(r: ResumoDoBackup): string {
+  const tentativas = `${r.tentativas} ${r.tentativas === 1 ? 'tentativa' : 'tentativas'}`;
+  const periodo =
+    r.primeira !== null && r.ultima !== null
+      ? ` (de ${dataCurta(r.primeira)} a ${dataCurta(r.ultima)})`
+      : '';
+  const gravacoes =
+    r.gravacoes > 0 ? ` e ${r.gravacoes} ${r.gravacoes === 1 ? 'gravação' : 'gravações'}` : '';
+  return `O arquivo tem ${tentativas}${periodo}${gravacoes}.`;
+}
 
 function porcentagem(x: number) {
   return `${Math.round(x * 100)}%`;
@@ -11,6 +35,10 @@ export function ProgressoPagina() {
   const [resumo, setResumo] = useState<Resumo | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
   const arquivo = useRef<HTMLInputElement>(null);
+  const [espacoGravacoes, setEspacoGravacoes] = useState(0);
+  const [comGravacoes, setComGravacoes] = useState(false);
+  const [lido, setLido] = useState<{ backup: Backup; resumo: ResumoDoBackup } | null>(null);
+  const [confirmarSubstituir, setConfirmarSubstituir] = useState(false);
 
   const carregar = useCallback(async () => {
     try {
@@ -23,10 +51,13 @@ export function ProgressoPagina() {
 
   useEffect(() => {
     void carregar();
-  }, [carregar]);
+    listarGravacoes(banco)
+      .then((gs) => setEspacoGravacoes(bytesUsados(gs)))
+      .catch(() => {});
+  }, [carregar, banco]);
 
   async function baixarBackup() {
-    const dados = await exportar(banco);
+    const dados = await exportar(banco, new Date(), { gravacoes: comGravacoes });
     const blob = new Blob([JSON.stringify(dados, null, 2)], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
@@ -34,20 +65,44 @@ export function ProgressoPagina() {
     a.download = `laboratorio-de-improviso-${new Date().toISOString().slice(0, 10)}.json`;
     a.click();
     URL.revokeObjectURL(url);
-    setAviso(`Backup com ${dados.tentativas.length} tentativas baixado.`);
+    const n = dados.gravacoes?.length ?? 0;
+    setAviso(
+      `Backup com ${dados.tentativas.length} tentativas${n ? ` e ${n} ${n === 1 ? 'gravação' : 'gravações'}` : ''} baixado.`,
+    );
   }
 
-  async function restaurar(f: File) {
+  /** Lê e valida o arquivo, e mostra o que ele tem antes de gravar qualquer coisa. */
+  async function abrirArquivo(f: File) {
+    setLido(null);
+    setConfirmarSubstituir(false);
     try {
-      const n = await importar(banco, JSON.parse(await f.text()));
-      setAviso(
-        n === 0 ? 'Nada novo nesse backup: tudo já estava aqui.' : `${n} tentativas restauradas.`,
-      );
-      await carregar();
+      setLido(lerBackup(JSON.parse(await f.text())));
+      setAviso(null);
     } catch (e) {
       setAviso(`Não deu para restaurar: ${e instanceof Error ? e.message : String(e)}`);
     } finally {
       if (arquivo.current) arquivo.current.value = '';
+    }
+  }
+
+  async function restaurar(modo: 'mesclar' | 'substituir') {
+    if (!lido) return;
+    try {
+      const n = await importar(banco, lido.backup, modo);
+      const partes = [
+        n.tentativas ? `${n.tentativas} tentativas` : '',
+        n.gravacoes ? `${n.gravacoes} ${n.gravacoes === 1 ? 'gravação' : 'gravações'}` : '',
+      ].filter(Boolean);
+      setAviso(
+        partes.length === 0
+          ? 'Nada novo nesse backup: tudo já estava aqui.'
+          : `${partes.join(' e ')} ${modo === 'substituir' ? 'no lugar do histórico anterior' : 'restauradas'}.`,
+      );
+      setLido(null);
+      setConfirmarSubstituir(false);
+      await carregar();
+    } catch (e) {
+      setAviso(`Não deu para restaurar: ${e instanceof Error ? e.message : String(e)}`);
     }
   }
 
@@ -113,12 +168,23 @@ export function ProgressoPagina() {
       <h2>Backup</h2>
       <p>
         Seu histórico fica só neste aparelho. Baixe um backup para não perder nada ou para levar
-        para outro aparelho.
+        para outro aparelho: ele guarda o progresso, a trilha e o diagnóstico. As gravações do
+        diário só vão junto se você marcar, porque ocupam bem mais espaço.
       </p>
       <p className="controles">
         <button type="button" onClick={() => void baixarBackup()}>
           Baixar backup (JSON)
         </button>
+        {espacoGravacoes > 0 && (
+          <label>
+            <input
+              type="checkbox"
+              checked={comGravacoes}
+              onChange={(e) => setComGravacoes(e.target.checked)}
+            />{' '}
+            Incluir as gravações do diário ({formatarBytes(espacoGravacoes)})
+          </label>
+        )}
         <label>
           Restaurar backup{' '}
           <input
@@ -127,11 +193,44 @@ export function ProgressoPagina() {
             accept="application/json,.json"
             onChange={(e) => {
               const f = e.target.files?.[0];
-              if (f) void restaurar(f);
+              if (f) void abrirArquivo(f);
             }}
           />
         </label>
       </p>
+      {lido && (
+        <section aria-labelledby="titulo-restaurar" className="placar" data-testid="restaurar">
+          <h3 id="titulo-restaurar">Restaurar este backup?</h3>
+          <p>
+            {descreverBackup(lido.resumo)} Juntar acrescenta só o que ainda não está aqui;
+            substituir apaga o histórico deste aparelho
+            {lido.resumo.gravacoes > 0 && ' (e as gravações)'} e põe o do arquivo no lugar.
+          </p>
+          {confirmarSubstituir ? (
+            <p className="controles">
+              <strong>Tem certeza? O histórico atual deste aparelho será apagado.</strong>
+              <button type="button" onClick={() => void restaurar('substituir')}>
+                Sim, substituir tudo
+              </button>
+              <button type="button" onClick={() => setConfirmarSubstituir(false)}>
+                Voltar
+              </button>
+            </p>
+          ) : (
+            <p className="controles">
+              <button type="button" onClick={() => void restaurar('mesclar')}>
+                Juntar com o que já tem aqui
+              </button>
+              <button type="button" onClick={() => setConfirmarSubstituir(true)}>
+                Substituir tudo
+              </button>
+              <button type="button" onClick={() => setLido(null)}>
+                Cancelar
+              </button>
+            </p>
+          )}
+        </section>
+      )}
       <p aria-live="polite" data-testid="aviso-progresso">
         {aviso ?? ''}
       </p>
