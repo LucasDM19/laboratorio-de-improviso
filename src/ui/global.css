@@ -295,3 +295,26 @@ a:focus-visible {
   font-size: 0.9rem;
   opacity: 0.8;
 }
+.opcoes {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr));
+  gap: 0.5rem;
+  margin: 0.75rem 0;
+}
+.opcoes button {
+  padding: 0.7rem 0.5rem;
+  font-size: 1rem;
+}
+.opcoes button.certa {
+  outline: 3px solid #15803d;
+  background: color-mix(in srgb, #15803d 18%, transparent);
+}
+.opcoes button.errada {
+  outline: 3px solid #b91c1c;
+  background: color-mix(in srgb, #b91c1c 18%, transparent);
+}
+fieldset.opcoes {
+  border: 0;
+  padding: 0;
+  min-width: 0;
+}
