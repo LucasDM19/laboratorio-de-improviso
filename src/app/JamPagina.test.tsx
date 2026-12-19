@@ -2,7 +2,7 @@ import 'fake-indexeddb/auto';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Quadro } from '../audio/input/estabilizador';
-import { abrirBanco, listarTentativas } from '../storage';
+import { abrirBanco, listarGravacoes, listarTentativas } from '../storage';
 import { JamPagina } from './JamPagina';
 
 const estado = vi.hoisted(() => ({
@@ -34,7 +34,7 @@ vi.mock('../audio/input/detectorAltura', () => ({
   iniciarDetector: async (cb: (q: Quadro) => void) => {
     if (estado.falharMicrofone) throw new Error('negado');
     estado.aoQuadro = cb;
-    return { parar() {}, latenciaBaseMs: 20 };
+    return { parar() {}, latenciaBaseMs: 20, fluxoParaGravar: {} };
   },
 }));
 
@@ -183,5 +183,60 @@ describe('JamPagina', () => {
     expect(screen.getByTestId('xp-missao')).toHaveTextContent('+15 XP');
     fireEvent.click(screen.getByRole('button', { name: 'Continuar' }));
     expect(aoTerminar).toHaveBeenCalledWith({ passou: false, pontuacao: 0 });
+  });
+
+  it('grava a jam e guarda no diário ao parar', async () => {
+    class GravadorFalso extends EventTarget {
+      static isTypeSupported = (t: string) => t === 'audio/webm;codecs=opus';
+      state = 'inactive';
+      mimeType = 'audio/webm;codecs=opus';
+      start() {
+        this.state = 'recording';
+      }
+      stop() {
+        this.state = 'inactive';
+        const dados = {
+          size: 3,
+          type: this.mimeType,
+          arrayBuffer: async () => new ArrayBuffer(3),
+        };
+        this.dispatchEvent(Object.assign(new Event('dataavailable'), { data: dados }));
+        this.dispatchEvent(new Event('stop'));
+      }
+    }
+    const blobOriginal = globalThis.Blob;
+    // O Blob final junta as partes; aqui basta um objeto com arrayBuffer().
+    globalThis.Blob = class {
+      type: string;
+      constructor(_partes: unknown[], o: { type: string }) {
+        this.type = o.type;
+      }
+      async arrayBuffer() {
+        return new ArrayBuffer(3);
+      }
+    } as unknown as typeof Blob;
+    vi.stubGlobal('MediaRecorder', GravadorFalso);
+    try {
+      render(<JamPagina />);
+      expect(screen.getByRole('checkbox', { name: 'Gravar no diário' })).toBeChecked();
+      fireEvent.click(screen.getByRole('button', { name: 'Começar jam' }));
+      await screen.findByRole('button', { name: 'Parar' });
+      expect(screen.getByTestId('gravacao')).toHaveTextContent('Gravando');
+      tocarNota(220, 1000);
+      fireEvent.click(screen.getByRole('button', { name: 'Parar' }));
+      expect(await screen.findByText(/Gravação salva no/)).toBeInTheDocument();
+      expect(screen.getByRole('link', { name: 'diário' })).toHaveAttribute('href', '#/diario');
+      const [g] = await listarGravacoes(abrirBanco());
+      expect(g).toMatchObject({
+        titulo: 'Jam livre · Blues em A',
+        estilo: 'blues',
+        tom: 'A',
+        notas: 1,
+        tipo: 'audio/webm;codecs=opus',
+      });
+    } finally {
+      vi.unstubAllGlobals();
+      globalThis.Blob = blobOriginal;
+    }
   });
 });

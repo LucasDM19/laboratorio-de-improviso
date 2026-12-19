@@ -19,6 +19,8 @@ export interface Detector {
   readonly latenciaBaseMs: number;
   /** Quantos canais a entrada entrega (interfaces costumam ter 2). */
   readonly canais: number;
+  /** O som já no canal escolhido e filtrado, em mono, para gravar (diário de gravações). */
+  readonly fluxoParaGravar: MediaStream;
   definirCanal(canal: Canal): void;
   definirFiltroZumbido(ativo: boolean): void;
 }
@@ -115,6 +117,9 @@ export async function iniciarDetector(
   analisador.fftSize = TAMANHO_JANELA;
   comFiltro.connect(analisador);
   semFiltro.connect(analisador);
+  const paraGravar = ctx.createMediaStreamDestination();
+  comFiltro.connect(paraGravar);
+  semFiltro.connect(paraGravar);
 
   const definirCanal = (c: Canal) => {
     for (const [nome, g] of Object.entries(caminhos)) g.gain.value = nome === c ? 1 : 0;
@@ -148,6 +153,7 @@ export async function iniciarDetector(
     entrada: trilha ? { id: config?.deviceId ?? '', nome: trilha.label } : null,
     taxaAmostragem: ctx.sampleRate,
     canais,
+    fluxoParaGravar: paraGravar.stream,
     // Metade da janela de análise + latência de entrada informada pelo navegador.
     latenciaBaseMs: (TAMANHO_JANELA / 2 / ctx.sampleRate) * 1000 + (ctx.baseLatency ?? 0) * 1000,
     definirCanal,

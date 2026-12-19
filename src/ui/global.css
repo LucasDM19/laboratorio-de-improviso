@@ -501,6 +501,34 @@ fieldset.controles {
   border-color: #b45309;
 }
 
+/* Diário de gravações (issue #39) */
+.diario {
+  list-style: none;
+  padding: 0;
+}
+.diario li {
+  padding: 0.6rem 0;
+  border-bottom: 1px solid color-mix(in srgb, currentColor 20%, transparent);
+}
+.diario p,
+.comparacao p {
+  margin: 0 0 0.3rem;
+}
+.diario audio,
+.comparacao audio {
+  max-width: 100%;
+  vertical-align: middle;
+}
+.comparacao {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+  gap: 1rem;
+}
+button.perigo {
+  background: #b91c1c;
+  color: white;
+}
+
 /* Botão "Instalar app" (issue #35) */
 .instalar.dica {
   font-size: 0.9rem;

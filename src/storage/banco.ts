@@ -18,7 +18,31 @@ export interface Tentativa {
   detalhes?: Record<string, unknown>;
 }
 
-export type BancoLab = Dexie & { tentativas: EntityTable<Tentativa, 'id'> };
+/** Uma gravação de jam para o diário (issue #39). O áudio fica como bytes, que todo navegador guarda. */
+export interface Gravacao {
+  id?: number;
+  /** Momento da gravação (ms desde 1970). */
+  data: number;
+  audio: ArrayBuffer;
+  /** Tipo MIME do áudio, ex.: "audio/webm;codecs=opus". */
+  tipo: string;
+  duracaoMs: number;
+  titulo: string;
+  estilo: string;
+  tom: string;
+  bpm: number;
+  /** Missão da jam, se houve. */
+  missao?: string;
+  /** Pontuação da missão (0–1), se houve. */
+  pontuacao?: number;
+  /** Notas registradas pelo microfone. */
+  notas: number;
+}
+
+export type BancoLab = Dexie & {
+  tentativas: EntityTable<Tentativa, 'id'>;
+  gravacoes: EntityTable<Gravacao, 'id'>;
+};
 
 /**
  * Migrações do esquema, em ordem. Nunca altere uma versão já publicada: acrescente uma nova
@@ -29,7 +53,13 @@ export const MIGRACOES: readonly {
   versao: number;
   esquema: Record<string, string>;
   upgrade?: Parameters<ReturnType<Dexie['version']>['upgrade']>[0];
-}[] = [{ versao: 1, esquema: { tentativas: '++id, exercicio, data, [exercicio+data]' } }];
+}[] = [
+  { versao: 1, esquema: { tentativas: '++id, exercicio, data, [exercicio+data]' } },
+  {
+    versao: 2,
+    esquema: { tentativas: '++id, exercicio, data, [exercicio+data]', gravacoes: '++id, data' },
+  },
+];
 
 export const VERSAO_ATUAL = Math.max(...MIGRACOES.map((m) => m.versao));
 

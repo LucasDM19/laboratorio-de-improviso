@@ -44,8 +44,22 @@ test('jam: a base toca, o app ouve o Lá do microfone simulado e resume', async 
     await expect(page.getByTestId('ultima-nota')).toHaveText(/Você tocou A2/, {
       timeout: 10_000,
     });
+    await expect(page.getByTestId('gravacao')).toContainText('Gravando');
     await page.getByRole('button', { name: 'Parar' }).click();
     await expect(page.getByTestId('resumo-jam')).toContainText('notas tocadas');
+    await expect(page.getByTestId('gravacao')).toContainText('Gravação salva no diário');
+
+    // A gravação aparece no diário, com áudio de verdade para ouvir.
+    await page.getByTestId('gravacao').getByRole('link', { name: 'diário' }).click();
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Diário de gravações');
+    const item = page.getByRole('listitem').filter({ hasText: 'Jam livre · Blues em A' });
+    await expect(item).toHaveCount(1);
+    const duracao = await item
+      .locator('audio')
+      .evaluate(
+        "(a) => new Promise((ok) => { a.preload = 'metadata'; a.onloadedmetadata = () => ok(a.duration); a.onerror = () => ok(-1); a.load(); })",
+      );
+    expect(duracao).not.toBe(-1);
   } finally {
     await navegador.close();
   }
