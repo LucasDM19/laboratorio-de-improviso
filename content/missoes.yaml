@@ -1,6 +1,88 @@
 # Missões da jam guiada (issue #38). Cada missão tem um critério mensurável; a pontuação vai
 # de 0 a 1 e a missão é cumprida quando passa da meta. Validado por src/content/missoes.ts.
 missoes:
+  # Degraus de troca de acorde (issue #47): um acorde, dois acordes e o blues lento, com o
+  # andamento subindo a cada missão cumprida.
+  - id: um-acorde-a7
+    titulo: "Um acorde só: as notas do A7"
+    nivel: 1
+    estilo: blues
+    tom: A
+    degrau: um-acorde
+    voltas: 4
+    meta: 0.8
+    andamento:
+      inicial: 60
+      alvo: 90
+    descricao: "Só o A7, sem trocas. Toque pelo menos uma nota do acorde (A, C#, E ou G) em cada compasso."
+    dica: "Ache primeiro o Lá e o Dó# na posição V. São as duas notas que mais dizem que é A7."
+    criterio:
+      tipo: acorde-a-acorde
+
+  - id: dois-acordes-uma-nota
+    titulo: "Dois acordes: uma nota de cada"
+    nivel: 1
+    estilo: blues
+    tom: A
+    degrau: dois-acordes
+    voltas: 2
+    meta: 0.8
+    andamento:
+      inicial: 60
+      alvo: 90
+    descricao: "A7 por 4 compassos, D7 por 4. Em cada compasso, toque pelo menos uma nota do acorde da vez."
+    dica: "Quando a contagem 4, 3, 2, 1 aparecer, já mire numa nota do D7 (D, F#, A ou C)."
+    criterio:
+      tipo: acorde-a-acorde
+
+  - id: nota-comum-a7-d7
+    titulo: "A nota comum na troca"
+    nivel: 1
+    estilo: blues
+    tom: A
+    degrau: dois-acordes
+    voltas: 2
+    meta: 0.5
+    andamento:
+      inicial: 60
+      alvo: 90
+    descricao: "Na troca entre A7 e D7, toque o Lá, a nota que está nos dois acordes."
+    dica: "As notas com marca dourada no braço servem nos dois acordes. Segure uma delas enquanto o acorde muda."
+    criterio:
+      tipo: nota-comum
+      janelaBatidas: 2
+
+  - id: terca-dois-acordes
+    titulo: "Chegue na 3ª do acorde novo"
+    nivel: 1
+    estilo: blues
+    tom: A
+    degrau: dois-acordes
+    voltas: 2
+    meta: 0.5
+    andamento:
+      inicial: 60
+      alvo: 90
+    descricao: "Na troca, toque a 3ª do acorde que entra: F# quando vem o D7, C# quando volta o A7."
+    dica: "O F# fica meio tom abaixo do G (b7 do A7). Desça meio tom bem na troca."
+    criterio:
+      tipo: terca-na-troca
+      janelaBatidas: 2
+
+  - id: blues-lento-uma-nota
+    titulo: "Blues lento: uma nota de cada acorde"
+    nivel: 2
+    estilo: blues
+    tom: A
+    voltas: 1
+    meta: 0.75
+    andamento:
+      inicial: 60
+      alvo: 90
+    descricao: "O blues inteiro, devagar. Em cada compasso, toque pelo menos uma nota do acorde da vez."
+    dica: "Use as notas comuns (marca dourada) como ponte nas trocas e a contagem para se preparar."
+    criterio:
+      tipo: acorde-a-acorde
   - id: pentatonica-menor-blues-a
     titulo: "Só a pentatônica menor"
     nivel: 1

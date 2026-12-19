@@ -4,18 +4,31 @@ import { type Detector, iniciarDetector } from '../audio/input/detectorAltura';
 import { Estabilizador, type Quadro } from '../audio/input/estabilizador';
 import { type Gravador, iniciarGravacao, podeGravar } from '../audio/input/gravador';
 import { MISSOES, type Missao } from '../content/missoes';
-import { ESTILOS, type IdEstilo, posicoesDoConjunto, progressaoDoEstilo, TONS } from '../core';
+import {
+  DEGRAUS,
+  ESTILOS,
+  type IdDegrau,
+  type IdEstilo,
+  posicoesDoConjunto,
+  progressaoDoEstilo,
+  TONS,
+} from '../core';
 import {
   alvosDoCompasso,
+  antesDeTroca,
+  avisoDeTroca,
+  escalaDoMapa,
   type NotaDaJam,
+  notasComuns,
   type ResumoDaJam,
   registrarNota,
   resumirJam,
 } from '../exercises/jam';
-import { avaliarMissao, type ResultadoMissao } from '../exercises/missoes';
+import { avaliarMissao, bpmDaTentativa, type ResultadoMissao } from '../exercises/missoes';
 import { xpDaTentativa } from '../progress/pontuacao';
 import {
   abrirBanco,
+  listarTentativas,
   pedirArmazenamentoPersistente,
   registrarTentativa,
   salvarGravacao,
@@ -25,6 +38,8 @@ import { REGIOES } from './BracoPagina';
 
 type ChaveRegiao = keyof typeof REGIOES;
 type EstadoMicrofone = 'desligado' | 'ligado' | 'erro';
+/** Mapa fixo: a escala fica parada e só as notas do acorde acendem por cima (issue #47). */
+type Mapa = 'fixo' | 'acorde';
 
 /** Atraso entre a nota soar e o estabilizador confirmá-la, além da janela do detector. */
 const ATRASO_ESTABILIZADOR_MS = 50;
@@ -37,7 +52,7 @@ export interface PropsJamPagina {
   aoTerminar?: (resultado: { passou: boolean; pontuacao: number }) => void;
 }
 
-const bpmDaMissao = (m: Missao) => m.bpm ?? ESTILOS[m.estilo].bpm;
+const bpmDaMissao = (m: Missao) => m.andamento?.inicial ?? m.bpm ?? ESTILOS[m.estilo].bpm;
 
 /**
  * O que vai para o diário: a guitarra com a base junto (issue #45). A base entra atrasada pelo
@@ -65,7 +80,10 @@ export function JamPagina({ fixo, aoTerminar }: PropsJamPagina = {}) {
   const [missaoId, setMissaoId] = useState(inicial?.id ?? '');
   const [estilo, setEstilo] = useState<IdEstilo>(inicial?.estilo ?? 'blues');
   const [tom, setTom] = useState<string>(inicial?.tom ?? 'A');
+  const [degrau, setDegrau] = useState<IdDegrau>(inicial?.degrau ?? 'completa');
   const [bpm, setBpm] = useState(inicial ? bpmDaMissao(inicial) : ESTILOS.blues.bpm);
+  const [mapa, setMapa] = useState<Mapa>('fixo');
+  const [contagem, setContagem] = useState<{ cifra: string; faltam: number } | null>(null);
   const [regiao, setRegiao] = useState<ChaveRegiao>('v');
   const [rotulo, setRotulo] = useState<Rotulo>('grau');
   const [tocando, setTocando] = useState(false);
@@ -93,7 +111,10 @@ export function JamPagina({ fixo, aoTerminar }: PropsJamPagina = {}) {
   const continuar = useRef<HTMLButtonElement>(null);
   const gravador = useRef<Gravador | null>(null);
 
-  const compassos = useMemo(() => progressaoDoEstilo(estilo, tom), [estilo, tom]);
+  const compassos = useMemo(
+    () => progressaoDoEstilo(estilo, tom, { degrau }),
+    [estilo, tom, degrau],
+  );
   const indice = compassoAtual ?? 0;
   const atual = compassos[indice] ?? compassos[0];
   const proximo = compassos[(indice + 1) % compassos.length];
@@ -104,9 +125,21 @@ export function JamPagina({ fixo, aoTerminar }: PropsJamPagina = {}) {
     () => (alvos ? posicoesDoConjunto(alvos, { casaMin, casaMax }) : []),
     [alvos, casaMin, casaMax],
   );
+  // O próximo acorde e as notas comuns só aparecem no compasso antes da troca, para não poluir.
+  const trocaChegando = antesDeTroca(indice, compassos);
   const proximas = useMemo(
-    () => (alvosProximo ? posicoesDoConjunto(alvosProximo, { casaMin, casaMax }) : []),
-    [alvosProximo, casaMin, casaMax],
+    () =>
+      alvosProximo && trocaChegando ? posicoesDoConjunto(alvosProximo, { casaMin, casaMax }) : [],
+    [alvosProximo, trocaChegando, casaMin, casaMax],
+  );
+  const comuns = useMemo(
+    () => (atual && proximo && trocaChegando ? notasComuns(atual, proximo) : undefined),
+    [atual, proximo, trocaChegando],
+  );
+  const fundo = useMemo(
+    () =>
+      mapa === 'fixo' ? posicoesDoConjunto(escalaDoMapa(estilo, tom), { casaMin, casaMax }) : [],
+    [mapa, estilo, tom, casaMin, casaMax],
   );
 
   useEffect(() => {
@@ -118,6 +151,27 @@ export function JamPagina({ fixo, aoTerminar }: PropsJamPagina = {}) {
   useEffect(() => {
     if (tocando) motor.current?.definirBpm(bpm);
   }, [bpm, tocando]);
+  // Contagem para a troca: lê a batida que está soando a cada quadro de vídeo.
+  useEffect(() => {
+    if (!tocando) {
+      setContagem(null);
+      return;
+    }
+    let id = 0;
+    const passo = () => {
+      const b = motor.current?.batidasNoInstante(performance.now()) ?? null;
+      const aviso = b === null ? null : avisoDeTroca(b, compassos);
+      // Só troca o estado quando a contagem muda, para não redesenhar a cada quadro.
+      setContagem((antes) =>
+        antes?.cifra === aviso?.proximo.cifra && antes?.faltam === aviso?.faltam
+          ? antes
+          : aviso && { cifra: aviso.proximo.cifra, faltam: aviso.faltam },
+      );
+      id = requestAnimationFrame(passo);
+    };
+    id = requestAnimationFrame(passo);
+    return () => cancelAnimationFrame(id);
+  }, [tocando, compassos]);
   useEffect(
     () => () => {
       motor.current?.parar();
@@ -156,6 +210,25 @@ export function JamPagina({ fixo, aoTerminar }: PropsJamPagina = {}) {
     setBpm(ESTILOS[novo].bpm);
   }
 
+  /** Andamento da missão: nas que sobem, depende de quantas vezes ela já foi cumprida. */
+  async function ajustarAndamento(m: Missao) {
+    setBpm(bpmDaMissao(m));
+    if (!m.andamento) return;
+    try {
+      const ts = await listarTentativas(banco, { exercicio: `jam:${m.criterio.tipo}` });
+      setBpm(bpmDaTentativa(m, ESTILOS[m.estilo].bpm, ts));
+    } catch {
+      // Sem IndexedDB, fica no andamento inicial.
+    }
+  }
+
+  // Na sessão de hoje a missão já vem escolhida: ajusta o andamento ao abrir.
+  const ajustarInicial = useRef(inicial);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: só ao abrir a página
+  useEffect(() => {
+    if (ajustarInicial.current) void ajustarAndamento(ajustarInicial.current);
+  }, []);
+
   function escolherMissao(id: string) {
     setMissaoId(id);
     setResultado(null);
@@ -164,7 +237,8 @@ export function JamPagina({ fixo, aoTerminar }: PropsJamPagina = {}) {
     if (!m) return;
     setEstilo(m.estilo);
     setTom(m.tom);
-    setBpm(bpmDaMissao(m));
+    setDegrau(m.degrau);
+    void ajustarAndamento(m);
   }
 
   /** Conta as voltas da forma; numa missão, para sozinho ao fim da última. */
@@ -268,9 +342,11 @@ export function JamPagina({ fixo, aoTerminar }: PropsJamPagina = {}) {
       latenciaMs: null,
       data: Date.now(),
       detalhes: { pontuacao: r.pontuacao, notas: notas.current.length, estilo, tom, bpm },
-    }).catch(() => {
-      // Sem IndexedDB a jam continua, só não guarda.
-    });
+    })
+      .then(() => ajustarAndamento(missao))
+      .catch(() => {
+        // Sem IndexedDB a jam continua, só não guarda.
+      });
     setTimeout(() => continuar.current?.focus(), 0);
   }
   pararRef.current = parar;
@@ -281,9 +357,11 @@ export function JamPagina({ fixo, aoTerminar }: PropsJamPagina = {}) {
         <>
           <h1>Jam guiada</h1>
           <p>
-            A base toca e o braço mostra as notas do acorde da vez (pontos cheios) e as do próximo
-            acorde (contorno tracejado). Mire nas notas cheias, principalmente quando o acorde muda.
-            Escolha uma missão para ter um objetivo e uma pontuação no fim.
+            A base toca e o braço mostra as notas do acorde da vez (pontos cheios) por cima da
+            escala, que fica parada (pontos claros). No compasso antes de cada troca aparecem a
+            contagem, as notas do próximo acorde (contorno tracejado) e as que servem nos dois (anel
+            dourado). Está difícil acompanhar? Baixe o andamento ou comece pela progressão "Um
+            acorde só". Escolha uma missão para ter um objetivo e uma pontuação no fim.
           </p>
         </>
       )}
@@ -343,6 +421,20 @@ export function JamPagina({ fixo, aoTerminar }: PropsJamPagina = {}) {
           </select>
         </label>
         <label>
+          Progressão{' '}
+          <select
+            value={degrau}
+            onChange={(e) => setDegrau(e.target.value as IdDegrau)}
+            disabled={tocando || missao !== undefined}
+          >
+            {(Object.keys(DEGRAUS) as IdDegrau[]).map((d) => (
+              <option key={d} value={d}>
+                {DEGRAUS[d].nome}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label>
           Andamento{' '}
           <input
             type="range"
@@ -362,6 +454,13 @@ export function JamPagina({ fixo, aoTerminar }: PropsJamPagina = {}) {
                 {REGIOES[r].nome}
               </option>
             ))}
+          </select>
+        </label>
+        <label>
+          Mapa{' '}
+          <select value={mapa} onChange={(e) => setMapa(e.target.value as Mapa)}>
+            <option value="fixo">escala parada + acorde</option>
+            <option value="acorde">só o acorde</option>
           </select>
         </label>
         <label>
@@ -400,6 +499,14 @@ export function JamPagina({ fixo, aoTerminar }: PropsJamPagina = {}) {
             Dica: {missao.dica} Dura {missao.voltas} {missao.voltas === 1 ? 'volta' : 'voltas'} da
             forma; meta de {Math.round(missao.meta * 100)}%.
           </p>
+          {missao.andamento && (
+            <p className="legenda-jam" data-testid="andamento-missao">
+              Andamento de hoje: {bpm} bpm.
+              {bpm < missao.andamento.alvo
+                ? ` Sobe ${missao.andamento.passo} bpm a cada vez que você cumprir, até ${missao.andamento.alvo}.`
+                : ' Você chegou ao andamento final desta missão.'}
+            </p>
+          )}
         </section>
       )}
       {microfone === 'erro' && (
@@ -414,9 +521,15 @@ export function JamPagina({ fixo, aoTerminar }: PropsJamPagina = {}) {
           <span>
             Agora <span className="agora">{atual.cifra}</span> ({alvos.graus.join(' ')})
           </span>
-          <span className="depois">
-            Depois <strong>{proximo.cifra}</strong>
-          </span>
+          {tocando && contagem !== null ? (
+            <span className="contagem" data-testid="contagem-troca">
+              {contagem.cifra} em <strong>{contagem.faltam}</strong>
+            </span>
+          ) : (
+            <span className="depois">
+              Depois <strong>{proximo.cifra}</strong>
+            </span>
+          )}
           {tocando && (
             <span>
               Compasso {indice + 1} de {compassos.length}
@@ -431,6 +544,8 @@ export function JamPagina({ fixo, aoTerminar }: PropsJamPagina = {}) {
         casaMax={casaMax}
         marcadas={marcadas}
         proximas={proximas}
+        fundo={fundo}
+        {...(comuns ? { comuns } : {})}
         tocadas={soando === null ? [] : [soando]}
         rotulo={rotulo}
         rotuloAcessivel={`Notas de ${atual?.cifra ?? ''} e do próximo acorde`}

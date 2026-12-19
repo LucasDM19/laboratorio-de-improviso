@@ -15,6 +15,16 @@ test('jam: mostra os alvos do acorde e do próximo antes de começar', async ({ 
   await expect(page.locator('.braco-anel').first()).toBeVisible();
 });
 
+test('jam: treino de troca de acordes com escala parada e missão lenta', async ({ page }) => {
+  await page.goto('/#/jam');
+  await expect(page.locator('.braco-casa.fundo').first()).toBeVisible();
+  await page.getByRole('combobox', { name: /Mapa/ }).selectOption('acorde');
+  await expect(page.locator('.braco-casa.fundo')).toHaveCount(0);
+  await page.getByRole('combobox', { name: /Missão/ }).selectOption('nota-comum-a7-d7');
+  await expect(page.getByRole('combobox', { name: /Progressão/ })).toHaveValue('dois-acordes');
+  await expect(page.getByTestId('andamento-missao')).toContainText('Andamento de hoje: 60 bpm');
+});
+
 test('jam: a base toca, o app ouve o Lá do microfone simulado e resume', async ({
   baseURL,
   browserName,
@@ -39,6 +49,10 @@ test('jam: a base toca, o app ouve o Lá do microfone simulado e resume', async 
     await page.getByRole('button', { name: 'Começar jam' }).click();
     await expect(page.getByTestId('acordes-jam')).toContainText(/Compasso \d+ de 12/, {
       timeout: 10_000,
+    });
+    // No compasso antes da troca para o D7, a contagem aparece (issue #47).
+    await expect(page.getByTestId('contagem-troca')).toContainText(/D7 em [1-4]/, {
+      timeout: 15_000,
     });
     // Lá sobre o blues em Lá: fundamental do A7, 5ª do D7 ou 9ª do E7.
     await expect(page.getByTestId('ultima-nota')).toHaveText(/Você tocou A2/, {

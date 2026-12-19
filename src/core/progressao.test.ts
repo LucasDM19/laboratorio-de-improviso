@@ -102,3 +102,37 @@ describe('progressaoDoEstilo', () => {
     expect(() => progressaoDoEstilo('rock', 'H')).toThrow('Tom inválido');
   });
 });
+
+describe('degraus de troca de acorde', () => {
+  const cifras = (estilo: 'blues' | 'rock' | 'bossa', degrau: 'um-acorde' | 'dois-acordes') =>
+    progressaoDoEstilo(estilo, 'A', { degrau }).map((c) => c.cifra);
+
+  it('um acorde só: o primeiro acorde por 4 compassos', () => {
+    expect(cifras('blues', 'um-acorde')).toEqual(['A7', 'A7', 'A7', 'A7']);
+  });
+
+  it('dois acordes: os dois primeiros acordes diferentes da forma, 4 compassos cada', () => {
+    expect(cifras('blues', 'dois-acordes')).toEqual([
+      'A7',
+      'A7',
+      'A7',
+      'A7',
+      'D7',
+      'D7',
+      'D7',
+      'D7',
+    ]);
+    expect(cifras('rock', 'dois-acordes')).toEqual(['A', 'A', 'A', 'A', 'E', 'E', 'E', 'E']);
+    expect(cifras('bossa', 'dois-acordes').slice(3, 5)).toEqual(['Amaj7', 'Bm7']);
+  });
+
+  it('numera os compassos de 1 a N', () => {
+    expect(
+      progressaoDoEstilo('blues', 'A', { degrau: 'dois-acordes' }).map((c) => c.numero),
+    ).toEqual([1, 2, 3, 4, 5, 6, 7, 8]);
+  });
+
+  it('forma completa é o padrão', () => {
+    expect(progressaoDoEstilo('blues', 'A', { degrau: 'completa' })).toEqual(blues12('A'));
+  });
+});

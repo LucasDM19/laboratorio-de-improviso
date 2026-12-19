@@ -43,6 +43,8 @@ export function habilidadeDoExercicio(exercicio: string): Habilidade | null {
     case 'jam:escala':
       return 'escalas';
     case 'jam:terca-na-troca':
+    case 'jam:nota-comum':
+    case 'jam:acorde-a-acorde':
       return 'notas-alvo';
     case 'jam:final-de-frase':
     case 'jam:espaco':

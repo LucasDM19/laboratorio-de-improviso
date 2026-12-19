@@ -2,7 +2,7 @@ import 'fake-indexeddb/auto';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Quadro } from '../audio/input/estabilizador';
-import { abrirBanco, listarGravacoes, listarTentativas } from '../storage';
+import { abrirBanco, listarGravacoes, listarTentativas, registrarTentativa } from '../storage';
 import { JamPagina } from './JamPagina';
 
 const estado = vi.hoisted(() => ({
@@ -258,5 +258,98 @@ describe('JamPagina', () => {
       vi.unstubAllGlobals();
       globalThis.Blob = blobOriginal;
     }
+  });
+
+  describe('troca de acordes (issue #47)', () => {
+    it('no compasso antes da troca conta os tempos até o próximo acorde', async () => {
+      estado.batidas = 13; // compasso 4, 2º tempo: faltam 3 para o D7
+      render(<JamPagina />);
+      fireEvent.click(screen.getByRole('button', { name: 'Começar jam' }));
+      await screen.findByRole('button', { name: 'Parar' });
+      expect(await screen.findByTestId('contagem-troca')).toHaveTextContent('D7 em 3');
+      act(() => {
+        estado.batidas = 15.5;
+      });
+      await waitFor(() =>
+        expect(screen.getByTestId('contagem-troca')).toHaveTextContent('D7 em 1'),
+      );
+      act(() => {
+        estado.batidas = 17; // compasso 5, D7 seguido de D7: sem contagem
+      });
+      await waitFor(() => expect(screen.queryByTestId('contagem-troca')).not.toBeInTheDocument());
+      fireEvent.click(screen.getByRole('button', { name: 'Parar' }));
+    });
+
+    it('marca a nota comum e só mostra o próximo acorde antes da troca', async () => {
+      render(<JamPagina />);
+      fireEvent.click(screen.getByRole('button', { name: 'Começar jam' }));
+      await screen.findByRole('button', { name: 'Parar' });
+      act(() => estado.aoCompasso?.(1));
+      expect(screen.queryByRole('button', { name: /próximo acorde/ })).not.toBeInTheDocument();
+      act(() => estado.aoCompasso?.(3));
+      // Lá está no A7 e no D7.
+      expect(
+        screen.getByRole('button', {
+          name: /Corda 6, casa 5, Lá \(A\), grau 1, tônica, serve também no próximo acorde/,
+        }),
+      ).toHaveClass('comum');
+      expect(
+        screen.getByRole('button', { name: /Corda 5, casa 7, Mi \(E\), grau 5$/ }),
+      ).not.toHaveClass('comum');
+      fireEvent.click(screen.getByRole('button', { name: 'Parar' }));
+    });
+
+    it('mapa fixo mostra a escala ao fundo; "só o acorde" esconde', () => {
+      render(<JamPagina />);
+      // Ré (D) é da pentatônica de Lá menor, mas não do A7.
+      const re = /Corda 5, casa 5, Ré \(D\), na escala/;
+      expect(screen.getByRole('button', { name: re })).toHaveClass('fundo');
+      fireEvent.change(screen.getByRole('combobox', { name: /Mapa/ }), {
+        target: { value: 'acorde' },
+      });
+      expect(screen.queryByRole('button', { name: re })).not.toBeInTheDocument();
+    });
+
+    it('progressão em degraus: um acorde só, dois acordes', async () => {
+      render(<JamPagina />);
+      const progressao = screen.getByRole('combobox', { name: /Progressão/ });
+      fireEvent.change(progressao, { target: { value: 'um-acorde' } });
+      expect(screen.getByTestId('acordes-jam')).toHaveTextContent('Depois A7');
+      fireEvent.change(progressao, { target: { value: 'dois-acordes' } });
+      fireEvent.click(screen.getByRole('button', { name: 'Começar jam' }));
+      await screen.findByRole('button', { name: 'Parar' });
+      act(() => estado.aoCompasso?.(3));
+      expect(screen.getByTestId('acordes-jam')).toHaveTextContent('Compasso 4 de 8');
+      expect(screen.getByTestId('acordes-jam')).toHaveTextContent('D7');
+      fireEvent.click(screen.getByRole('button', { name: 'Parar' }));
+    });
+
+    it('missão com andamento que sobe: começa lenta e sobe depois de cumprida', async () => {
+      await registrarTentativa(abrirBanco(), {
+        exercicio: 'jam:nota-comum',
+        alvo: 'nota-comum-a7-d7',
+        resposta: '100%',
+        acerto: true,
+        latenciaMs: null,
+        data: Date.now(),
+        detalhes: { bpm: 60 },
+      });
+      render(<JamPagina />);
+      fireEvent.change(screen.getByRole('combobox', { name: /Missão/ }), {
+        target: { value: 'nota-comum-a7-d7' },
+      });
+      expect(screen.getByRole('combobox', { name: /Progressão/ })).toHaveValue('dois-acordes');
+      expect(screen.getByRole('combobox', { name: /Progressão/ })).toBeDisabled();
+      expect(await screen.findByText('64 bpm')).toBeInTheDocument();
+      expect(screen.getByTestId('andamento-missao')).toHaveTextContent(
+        'Andamento de hoje: 64 bpm. Sobe 4 bpm a cada vez que você cumprir, até 90.',
+      );
+    });
+
+    it('na sessão, a missão com andamento abre no andamento inicial', () => {
+      render(<JamPagina fixo={{ missao: 'um-acorde-a7' }} />);
+      expect(screen.getByText('60 bpm')).toBeInTheDocument();
+      expect(screen.getByRole('combobox', { name: /Progressão/ })).toHaveValue('um-acorde');
+    });
   });
 });

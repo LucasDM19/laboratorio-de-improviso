@@ -456,6 +456,25 @@ fieldset.controles {
   border: 2px dashed #b45309;
   color: #b45309;
 }
+/* Troca de acordes (issue #47): escala parada ao fundo e notas que servem nos dois acordes */
+.braco-fundo {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: 1.2rem;
+  height: 1.2rem;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.6rem;
+  background: color-mix(in srgb, #64748b 35%, transparent);
+}
+.braco-casa.comum .braco-ponto {
+  box-shadow:
+    0 0 0 3px white,
+    0 0 0 6px #ca8a04;
+}
 .braco-casa.tocada .braco-ponto {
   background: #15803d;
   box-shadow: 0 0 0 4px color-mix(in srgb, #15803d 35%, transparent);
@@ -472,6 +491,16 @@ fieldset.controles {
 }
 .jam-acordes .depois {
   color: #b45309;
+}
+.jam-acordes .contagem {
+  font-weight: 700;
+  color: #b45309;
+}
+.jam-acordes .contagem strong {
+  display: inline-block;
+  min-width: 1.4rem;
+  font-size: 1.6rem;
+  text-align: center;
 }
 .legenda-jam {
   font-size: 0.85rem;

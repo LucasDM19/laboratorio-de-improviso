@@ -19,6 +19,8 @@ export const SchemaCriterio = z.discriminatedUnion('tipo', [
     maxBatidasTocando: z.number().positive(),
     minBatidasDescanso: z.number().positive(),
   }),
+  z.object({ tipo: z.literal('nota-comum'), janelaBatidas: z.number().positive().max(4) }),
+  z.object({ tipo: z.literal('acorde-a-acorde') }),
   z.object({
     tipo: z.literal('motivo'),
     tamanho: z.number().int().min(2).max(6),
@@ -34,6 +36,17 @@ export const SchemaMissao = z.object({
   estilo: z.enum(['blues', 'rock', 'bossa']),
   tom: z.enum(TONS),
   bpm: z.number().int().min(60).max(180).optional(),
+  /** Progressão em degraus (issue #47): um acorde, dois acordes ou a forma completa. */
+  degrau: z.enum(['um-acorde', 'dois-acordes', 'completa']).default('completa'),
+  /** Andamento que sobe: começa em `inicial` e sobe `passo` bpm a cada vez que a missão é cumprida. */
+  andamento: z
+    .object({
+      inicial: z.number().int().min(40).max(180),
+      alvo: z.number().int().min(40).max(180),
+      passo: z.number().int().min(1).max(20).default(4),
+    })
+    .refine((a) => a.alvo >= a.inicial, 'o alvo do andamento deve ser maior que o inicial')
+    .optional(),
   voltas: z.number().int().min(1).max(4),
   meta: z.number().gt(0).max(1),
   descricao: z.string().min(1),

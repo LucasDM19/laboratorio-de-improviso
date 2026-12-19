@@ -29,12 +29,16 @@ export {
 } from './pitch';
 export {
   blues12,
+  COMPASSOS_POR_ACORDE_NO_DEGRAU,
   type CompassoHarmonico,
+  DEGRAUS,
   ESTILOS,
   type Estilo,
   type Grau,
+  type IdDegrau,
   type IdEstilo,
   type OpcoesBlues,
+  type OpcoesProgressao,
   progressaoDoEstilo,
   TONS,
 } from './progressao';

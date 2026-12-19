@@ -3,7 +3,9 @@ import {
   acorde,
   type CompassoHarmonico,
   type Conjunto,
+  escala,
   grauDoIntervalo,
+  type IdEstilo,
   nomeDoMidi,
   type TipoAcorde,
 } from '../core';
@@ -135,4 +137,56 @@ export function resumirJam(notas: readonly NotaDaJam[]): ResumoDaJam {
 function ordemDoGrau(grau: string): number {
   const numero = Number(grau.replace(/[b#]/g, ''));
   return numero + (grau.startsWith('b') ? -0.5 : grau.startsWith('#') ? 0.5 : 0);
+}
+
+/**
+ * A escala que fica parada no braço no modo "mapa fixo" (issue #47): a que serve para a forma
+ * inteira do estilo, para que só as notas do acorde mudem de cor por cima dela.
+ */
+export function escalaDoMapa(estilo: IdEstilo, tom: string): Conjunto {
+  const tipo =
+    estilo === 'blues' ? 'pentatonica-menor' : estilo === 'rock' ? 'pentatonica-maior' : 'maior';
+  return escala(tom, tipo);
+}
+
+/** Classes de altura (0–11) que os dois acordes têm em comum. */
+export function notasComuns(
+  a: Pick<CompassoHarmonico, 'raiz' | 'tipo'>,
+  b: Pick<CompassoHarmonico, 'raiz' | 'tipo'>,
+): Set<number> {
+  const deB = new Set(alvosDoCompasso(b).notas.map(croma));
+  return new Set(
+    alvosDoCompasso(a)
+      .notas.map(croma)
+      .filter((c) => deB.has(c)),
+  );
+}
+
+export interface AvisoDeTroca {
+  /** O acorde que vem. */
+  proximo: CompassoHarmonico;
+  /** Tempos que faltam até a troca: 4, 3, 2, 1. */
+  faltam: number;
+}
+
+/**
+ * Se o compasso em que se está é o último antes de uma troca de acorde, diz qual acorde vem e
+ * quantos tempos faltam. Fora disso, null.
+ */
+export function avisoDeTroca(
+  batidas: number,
+  compassos: readonly CompassoHarmonico[],
+): AvisoDeTroca | null {
+  const pos = posicaoNaForma(batidas, compassos.length);
+  const atual = compassos[pos.indice] as CompassoHarmonico;
+  const proximo = compassos[(pos.indice + 1) % compassos.length] as CompassoHarmonico;
+  if (proximo.cifra === atual.cifra) return null;
+  return { proximo, faltam: BATIDAS_POR_COMPASSO - Math.floor(pos.batida) };
+}
+
+/** Se o compasso `indice` é o último antes de uma troca de acorde. */
+export function antesDeTroca(indice: number, compassos: readonly CompassoHarmonico[]): boolean {
+  const atual = compassos[indice];
+  const proximo = compassos[(indice + 1) % compassos.length];
+  return atual !== undefined && proximo !== undefined && atual.cifra !== proximo.cifra;
 }
