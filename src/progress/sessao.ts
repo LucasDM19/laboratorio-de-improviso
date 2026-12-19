@@ -1,4 +1,5 @@
 import { MISSOES, type Missao } from '../content/missoes';
+import { nivelDoDiagnostico } from './diagnostico';
 import { diaLocal, nivelDoXp, resumirProgresso } from './pontuacao';
 import type { TentativaParaRevisao } from './revisao';
 
@@ -55,13 +56,16 @@ function cumpridas(tentativas: readonly TentativaParaRevisao[]): Set<string> {
   );
 }
 
-/** Nível das missões: o próximo abre quando 2 missões do nível atual foram cumpridas. */
+/**
+ * Nível das missões: o próximo abre quando 2 missões do nível atual foram cumpridas. O diagnóstico
+ * inicial (issue #49) pode começar num nível acima.
+ */
 export function nivelDeMissoes(
   tentativas: readonly TentativaParaRevisao[],
   missoes: readonly Missao[] = MISSOES,
 ): 1 | 2 | 3 {
   const feitas = cumpridas(tentativas);
-  let nivel: 1 | 2 | 3 = 1;
+  let nivel: 1 | 2 | 3 = nivelDoDiagnostico(tentativas) ?? 1;
   while (nivel < 3) {
     const doNivel = missoes.filter((m) => m.nivel === nivel && feitas.has(m.id)).length;
     if (doNivel < 2) break;

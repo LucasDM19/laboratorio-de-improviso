@@ -92,6 +92,13 @@ describe('missões na sessão', () => {
     expect(nivelDeMissoes([cumprir(a), cumprir(b), cumprir(c), cumprir(d)])).toBe(3);
   });
 
+  it('o diagnóstico inicial pode começar num nível acima', () => {
+    const diag = { exercicio: 'diagnostico', alvo: '2', acerto: true, data: 0 };
+    expect(nivelDeMissoes([diag])).toBe(2);
+    const [c, d] = ids(2) as [string, string];
+    expect(nivelDeMissoes([diag, cumprir(c), cumprir(d)])).toBe(3);
+  });
+
   it('prefere as não cumpridas e gira pelo dia', () => {
     const nivel1 = ids(1);
     const [primeira] = nivel1 as [string];

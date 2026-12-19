@@ -29,6 +29,14 @@ describe('App', () => {
     expect(screen.getByRole('link', { name: 'Trilha' })).toHaveAttribute('aria-current', 'page');
   });
 
+  it('abre o diagnóstico pelo endereço, sem lugar no menu', () => {
+    window.location.hash = '#/diagnostico';
+    render(<App />);
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Diagnóstico inicial');
+    const menu = screen.getByRole('navigation', { name: 'Principal' });
+    expect(menu).not.toHaveTextContent('Diagnóstico');
+  });
+
   it('abre a página do teste do microfone pela rota', () => {
     window.location.hash = '#/teste-microfone';
     render(<App />);

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { secao } from '../content/carregar';
 import { LICOES, type Licao, type Pratica } from '../content/licoes';
 import { missao } from '../content/missoes';
+import { EXERCICIO_DIAGNOSTICO, nivelDoDiagnostico } from '../progress/diagnostico';
 import { XP_LICAO } from '../progress/pontuacao';
 import {
   EXERCICIO_LICAO,
@@ -47,7 +48,11 @@ export function TrilhaPagina({ licaoId }: { licaoId?: string | undefined }) {
 
   const recarregar = useCallback(
     () =>
-      listarTentativas(banco, { exercicio: EXERCICIO_LICAO })
+      Promise.all([
+        listarTentativas(banco, { exercicio: EXERCICIO_LICAO }),
+        listarTentativas(banco, { exercicio: EXERCICIO_DIAGNOSTICO }),
+      ])
+        .then((ls) => ls.flat())
         .catch(() => [])
         .then(setTentativas),
     [banco],
@@ -83,6 +88,7 @@ export function TrilhaPagina({ licaoId }: { licaoId?: string | undefined }) {
   const ts = tentativas ?? [];
   const feitas = licoesConcluidas(ts);
   const proxima = proximaLicao(ts);
+  const inicio = nivelDoDiagnostico(ts);
   return (
     <>
       <h1>Trilha de improviso</h1>
@@ -95,6 +101,22 @@ export function TrilhaPagina({ licaoId }: { licaoId?: string | undefined }) {
         </a>{' '}
         (em inglês).
       </p>
+      {tentativas !== null && (
+        <p className="legenda-jam" data-testid="diagnostico-trilha">
+          {inicio === null ? (
+            <>
+              Já toca há um tempo? Faça o <a href="#/diagnostico">diagnóstico de 10 minutos</a> para
+              começar no nível certo.
+            </>
+          ) : (
+            <>
+              Pelo diagnóstico, você começa no nível {inicio}
+              {inicio > 1 && '; os níveis abaixo ficam como revisão opcional'}.{' '}
+              <a href="#/diagnostico">Refazer o diagnóstico</a>
+            </>
+          )}
+        </p>
+      )}
       {tentativas !== null &&
         (proxima ? (
           <p>
@@ -112,6 +134,7 @@ export function TrilhaPagina({ licaoId }: { licaoId?: string | undefined }) {
           </h2>
           <p className="legenda-jam">
             {n.feitas} de {n.licoes.length} lições concluídas
+            {inicio !== null && n.nivel < inicio && ' · opcional (revisão)'}
           </p>
           <progress max={n.licoes.length} value={n.feitas} aria-label={`Nível ${n.nivel}`} />
           <ol className="licoes">
