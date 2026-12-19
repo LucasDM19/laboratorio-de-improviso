@@ -20,7 +20,7 @@ test('progresso: uma rodada no braço vira XP e sequência de 1 dia', async ({ p
   await expect(page.getByTestId('habilidade-braco')).toContainText('nível');
 });
 
-for (const rota of ['#/ouvido', '#/progresso']) {
+for (const rota of ['#/ouvido', '#/progresso', '#/sessao']) {
   test(`sem rolagem lateral no celular: ${rota}`, async ({ page }, info) => {
     test.skip(info.project.name !== 'mobile', 'só no perfil de celular');
     await page.goto(`/${rota}`);
