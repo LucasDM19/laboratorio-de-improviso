@@ -8,6 +8,8 @@ const ROTAS = [
   '#/base',
   '#/jam',
   '#/diario',
+  '#/trilha',
+  '#/trilha/pentatonica-menor',
 ];
 
 for (const rota of ROTAS) {

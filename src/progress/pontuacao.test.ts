@@ -19,6 +19,8 @@ describe('XP e níveis', () => {
     expect(xpDaTentativa({ acerto: false, exercicio: 'braco:nota' })).toBe(3);
     expect(xpDaTentativa({ acerto: true, exercicio: 'jam:escala' })).toBe(40);
     expect(xpDaTentativa({ acerto: false, exercicio: 'jam:motivo' })).toBe(15);
+    expect(xpDaTentativa({ acerto: true, exercicio: 'licao' })).toBe(25);
+    expect(xpDaTentativa({ acerto: false, exercicio: 'licao' })).toBe(0);
   });
   it('nível n exige 100·n XP', () => {
     expect(nivelDoXp(0)).toEqual({ nivel: 1, xpNoNivel: 0, xpDoNivel: 100 });
@@ -120,5 +122,12 @@ describe('resumirProgresso', () => {
       dominio: 0,
     });
     expect(r.habilidades).toHaveLength(7);
+  });
+
+  it('lição concluída conta no XP total e na sequência, sem ser de uma habilidade', () => {
+    const r = resumirProgresso([t('licao', 'pentatonica-menor', true, 10)], dia(10), BRASILIA);
+    expect(r.xpTotal).toBe(25);
+    expect(r.sequencia).toMatchObject({ dias: 1, praticouHoje: true });
+    expect(r.habilidades.every((h) => h.xp === 0)).toBe(true);
   });
 });
