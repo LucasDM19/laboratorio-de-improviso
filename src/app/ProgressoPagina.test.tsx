@@ -23,6 +23,17 @@ describe('ProgressoPagina', () => {
     expect(screen.getByTestId('habilidade-braco')).toHaveTextContent('nível 1');
     expect(screen.getByTestId('habilidade-braco')).toHaveTextContent('10 de 100 XP para o nível 2');
     expect(screen.getByTestId('habilidade-ritmo')).toHaveTextContent('nível 1');
+    expect(screen.getByTestId('relatorio-validacao')).toHaveTextContent(
+      'Dias com prática: 1 de 21',
+    );
+    const escrever = vi.fn(() => Promise.resolve());
+    Object.defineProperty(navigator, 'clipboard', {
+      value: { writeText: escrever },
+      configurable: true,
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Copiar relatório' }));
+    expect(await screen.findByText('Copiado.')).toBeInTheDocument();
+    expect(escrever).toHaveBeenCalledWith(expect.stringContaining('Laboratório de Improviso'));
 
     // Restaurar um backup com uma tentativa nova (de ontem) e uma repetida.
     const backup = await exportar(db);
