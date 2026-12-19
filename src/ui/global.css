@@ -477,3 +477,9 @@ fieldset.controles {
   font-size: 0.85rem;
   opacity: 0.85;
 }
+
+/* Botão "Instalar app" (issue #35) */
+.instalar.dica {
+  font-size: 0.9rem;
+  opacity: 0.8;
+}
