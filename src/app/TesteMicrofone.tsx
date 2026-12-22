@@ -15,7 +15,9 @@ import {
   type Tentativa,
 } from '../exercises/testeAltura';
 import { BracoMini } from '../ui/BracoMini';
+import { EsperandoMicrofone } from '../ui/EsperandoMicrofone';
 import { MedidorCents } from '../ui/MedidorCents';
+import { useMontado } from '../ui/useMontado';
 
 const TEMPO_LIMITE_MS = 15000;
 const PAUSA_ENTRE_ALVOS_MS = 700;
@@ -42,7 +44,20 @@ function nomeCompleto(midi: number) {
   return `${solfejoDaClasse(nome.replace(/-?\d+$/, ''))} (${nome})`;
 }
 
+function mensagemDeErro(e: unknown): string {
+  const nome = e instanceof Error ? e.name : '';
+  if (nome === 'NotAllowedError')
+    return 'Permissão do microfone negada. Libere o microfone para este site nas configurações do navegador.';
+  if (nome === 'NotFoundError' || nome === 'OverconstrainedError')
+    return 'Nenhuma entrada de áudio encontrada. Confira se o microfone ou a interface está ligado ao aparelho.';
+  if (nome === 'NotReadableError')
+    return 'A entrada de áudio está ocupada ou não respondeu. Feche outros programas que usam a interface e tente de novo.';
+  return `Não foi possível abrir o microfone: ${e instanceof Error ? e.message : String(e)}`;
+}
+
 export function TesteMicrofone() {
+  const montado = useMontado();
+  const [abrindo, setAbrindo] = useState(false);
   const [ligado, setLigado] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
   const [leitura, setLeitura] = useState<Leitura | null>(null);
@@ -134,13 +149,19 @@ export function TesteMicrofone() {
 
   async function ligar(id: string = idEntrada) {
     setErro(null);
+    setAbrindo(true);
     detectorRef.current?.parar();
+    detectorRef.current = null;
     try {
       const d = await iniciarDetector((q) => aoQuadroRef.current(q), {
         idEntrada: id || undefined,
         canal,
         filtrarZumbido,
       });
+      if (!montado.current) {
+        d.parar();
+        return;
+      }
       detectorRef.current = d;
       setCanais(d.canais);
       setInfo({ taxa: d.taxaAmostragem, latenciaBase: d.latenciaBaseMs });
@@ -149,11 +170,10 @@ export function TesteMicrofone() {
       setEntradas(await listarEntradas());
       setLigado(true);
     } catch (e) {
-      setErro(
-        e instanceof Error && e.name === 'NotAllowedError'
-          ? 'Permissão do microfone negada. Libere o microfone para este site nas configurações do navegador.'
-          : `Não foi possível abrir o microfone: ${e instanceof Error ? e.message : String(e)}`,
-      );
+      desligar();
+      setErro(mensagemDeErro(e));
+    } finally {
+      setAbrindo(false);
     }
   }
 
@@ -259,19 +279,28 @@ export function TesteMicrofone() {
       <section aria-labelledby="titulo-afinador">
         <h2 id="titulo-afinador">1. Afinador</h2>
         {!ligado ? (
-          <button type="button" onClick={() => void ligar()}>
+          <button type="button" onClick={() => void ligar()} disabled={abrindo}>
             Ligar microfone
           </button>
         ) : (
-          <button type="button" onClick={desligar}>
+          <button type="button" onClick={desligar} disabled={abrindo}>
             Desligar microfone
           </button>
+        )}
+        {abrindo && (
+          <p>
+            <EsperandoMicrofone />
+          </p>
         )}
         {entradas.length > 0 && (
           <p>
             <label>
               Entrada{' '}
-              <select value={idEntrada} onChange={(e) => trocarEntrada(e.target.value)}>
+              <select
+                value={idEntrada}
+                onChange={(e) => trocarEntrada(e.target.value)}
+                disabled={abrindo}
+              >
                 {entradas.map((en) => (
                   <option key={en.id} value={en.id}>
                     {en.nome}

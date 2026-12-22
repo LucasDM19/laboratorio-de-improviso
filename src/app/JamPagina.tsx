@@ -35,10 +35,12 @@ import {
   salvarGravacao,
 } from '../storage';
 import { Braco, type Rotulo } from '../ui/Braco';
+import { EsperandoMicrofone } from '../ui/EsperandoMicrofone';
+import { useMontado } from '../ui/useMontado';
 import { REGIOES } from './BracoPagina';
 
 type ChaveRegiao = keyof typeof REGIOES;
-type EstadoMicrofone = 'desligado' | 'ligado' | 'erro';
+type EstadoMicrofone = 'desligado' | 'abrindo' | 'ligado' | 'erro';
 /** Mapa fixo: a escala fica parada e só as notas do acorde acendem por cima (issue #47). */
 type Mapa = 'fixo' | 'acorde';
 
@@ -89,6 +91,7 @@ export function JamPagina({ fixo, aoTerminar }: PropsJamPagina = {}) {
   const [rotulo, setRotulo] = useState<Rotulo>('grau');
   const [tocando, setTocando] = useState(false);
   const [carregando, setCarregando] = useState(false);
+  const montado = useMontado();
   const [microfone, setMicrofone] = useState<EstadoMicrofone>('desligado');
   const [compassoAtual, setCompassoAtual] = useState<number | null>(null);
   const [soando, setSoando] = useState<number | null>(null);
@@ -248,8 +251,14 @@ export function JamPagina({ fixo, aoTerminar }: PropsJamPagina = {}) {
   }
 
   async function ligarMicrofone() {
+    setMicrofone('abrindo');
     try {
-      detector.current = await iniciarDetector((q) => aoQuadro.current(q));
+      const d = await iniciarDetector((q) => aoQuadro.current(q));
+      if (!montado.current) {
+        d.parar();
+        return;
+      }
+      detector.current = d;
       estab.current = new Estabilizador();
       setMicrofone('ligado');
     } catch {
@@ -267,6 +276,8 @@ export function JamPagina({ fixo, aoTerminar }: PropsJamPagina = {}) {
     setCarregando(true);
     try {
       if (!detector.current) await ligarMicrofone();
+      // Saiu da jam antes de o navegador responder: a base não começa sozinha.
+      if (!montado.current) return;
       motor.current ??= new MotorDeBase();
       await motor.current.tocar({
         estilo,
@@ -503,6 +514,11 @@ export function JamPagina({ fixo, aoTerminar }: PropsJamPagina = {}) {
             </p>
           )}
         </section>
+      )}
+      {microfone === 'abrindo' && (
+        <p className="feedback dica">
+          <EsperandoMicrofone />
+        </p>
       )}
       {microfone === 'erro' && (
         <p className="feedback dica" role="status">

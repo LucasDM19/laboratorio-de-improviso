@@ -17,6 +17,8 @@ import {
 } from '../exercises/ouvido';
 import { XP_ACERTO, XP_ERRO } from '../progress/pontuacao';
 import { abrirBanco, registrarTentativa } from '../storage';
+import { EsperandoMicrofone } from '../ui/EsperandoMicrofone';
+import { useMontado } from '../ui/useMontado';
 import { carregarRevisao } from './revisao';
 
 const QUANTIDADE = 10;
@@ -63,7 +65,10 @@ export function OuvidoPagina({ fixo, aoTerminar }: PropsOuvidoPagina = {}) {
   } | null>(null);
   const [acertos, setAcertos] = useState<boolean[]>([]);
   const [revisar, setRevisar] = useState<string[]>([]);
-  const [microfone, setMicrofone] = useState<'desligado' | 'ligado' | 'erro'>('desligado');
+  const montado = useMontado();
+  const [microfone, setMicrofone] = useState<'desligado' | 'abrindo' | 'ligado' | 'erro'>(
+    'desligado',
+  );
   const inicio = useRef(0);
   const caminho = useRef<number[]>([]);
   const detector = useRef<Detector | null>(null);
@@ -156,8 +161,14 @@ export function OuvidoPagina({ fixo, aoTerminar }: PropsOuvidoPagina = {}) {
   };
 
   async function ligarMicrofone() {
+    setMicrofone('abrindo');
     try {
-      detector.current = await iniciarDetector((q) => aoQuadro.current(q));
+      const d = await iniciarDetector((q) => aoQuadro.current(q));
+      if (!montado.current) {
+        d.parar();
+        return;
+      }
+      detector.current = d;
       estab.current = new Estabilizador();
       setMicrofone('ligado');
     } catch {
@@ -287,10 +298,15 @@ export function OuvidoPagina({ fixo, aoTerminar }: PropsOuvidoPagina = {}) {
                   </button>
                 </>
               ) : (
-                <button type="button" onClick={() => void ligarMicrofone()}>
+                <button
+                  type="button"
+                  onClick={() => void ligarMicrofone()}
+                  disabled={microfone === 'abrindo'}
+                >
                   Responder tocando (ligar microfone)
                 </button>
               )}{' '}
+              {microfone === 'abrindo' && <EsperandoMicrofone />}
               {microfone === 'erro' && (
                 <span role="alert">Não deu para abrir o microfone. Responda clicando.</span>
               )}

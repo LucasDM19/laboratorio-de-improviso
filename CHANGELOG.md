@@ -4,6 +4,10 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/); 
 
 ## [Não lançado]
 
+### Corrigido
+
+- Botões de ligar o microfone que pareciam não fazer nada: enquanto o navegador não responde ao pedido, o teste do microfone, os treinos e a jam mostram "Abrindo o microfone…" e, depois de 3 segundos, o que conferir (aviso de permissão, outro programa usando a interface). O teste do microfone também explica em português quando a entrada não existe ou está ocupada.
+
 ### Alterado
 
 - Contagem antes da troca de acorde na jam: agora anda junto com a troca de acorde na tela, tempo a tempo (4, 3, 2, 1 e troca), em vez de ser calculada à parte a cada quadro de vídeo. No celular, os dois relógios se desencontravam e a contagem podia pular do 2 direto para a troca. A tela também passa a descontar a latência de saída do áudio, para acompanhar o que se ouve.
