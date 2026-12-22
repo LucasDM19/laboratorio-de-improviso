@@ -109,3 +109,36 @@ test('explica quando a interface está ocupada e deixa tentar de novo', async ({
   await expect(page.getByRole('alert')).toContainText('ocupada');
   await expect(page.getByRole('button', { name: 'Ligar microfone' })).toBeEnabled();
 });
+
+test('a entrada escolhida no teste vale para a sessão de hoje', async ({
+  baseURL,
+  browserName,
+}, info) => {
+  test.skip(
+    browserName !== 'chromium' || info.project.name !== 'chromium',
+    'só no Chromium desktop',
+  );
+  const navegador = await abrirComMicrofoneFalso(audioLa2, info.project.use.channel);
+  try {
+    const page = await navegador.newPage();
+    await page.goto(`${baseURL}/#/teste-microfone`);
+    await page.getByRole('button', { name: 'Ligar microfone' }).click();
+    await page
+      .getByRole('combobox', { name: 'Entrada' })
+      .selectOption({ label: 'Fake Audio Input 2' });
+    await expect(page.getByTestId('nota-atual')).toHaveText('Lá (A2)', { timeout: 10_000 });
+
+    await page.getByRole('navigation').getByRole('link', { name: 'Sessão de hoje' }).click();
+    await page.getByRole('button', { name: 'Responder tocando (ligar microfone)' }).click();
+    await expect(page.getByText('Ouvindo: Fake Audio Input 2')).toBeVisible();
+    await expect
+      .poll(() =>
+        page
+          .getByRole('progressbar', { name: 'Volume da entrada' })
+          .evaluate((b) => (b as unknown as { value: number }).value),
+      )
+      .toBeGreaterThan(0);
+  } finally {
+    await navegador.close();
+  }
+});

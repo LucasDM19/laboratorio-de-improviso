@@ -593,3 +593,7 @@ button.perigo {
   background: color-mix(in srgb, currentColor 8%, transparent);
   font-size: 0.85rem;
 }
+
+.ouvindo-entrada {
+  overflow-wrap: anywhere;
+}

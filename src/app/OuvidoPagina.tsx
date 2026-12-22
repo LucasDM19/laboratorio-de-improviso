@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { prepararAudio, tocarNotas } from '../audio/engine/piano';
-import { type Detector, iniciarDetector } from '../audio/input/detectorAltura';
+import type { Detector } from '../audio/input/detectorAltura';
+import { abrirEntradaPreferida } from '../audio/input/entradaPreferida';
 import { Estabilizador, type Quadro } from '../audio/input/estabilizador';
 import { nomeDoMidi, solfejoDaClasse } from '../core';
 import {
@@ -18,6 +19,7 @@ import {
 import { XP_ACERTO, XP_ERRO } from '../progress/pontuacao';
 import { abrirBanco, registrarTentativa } from '../storage';
 import { EsperandoMicrofone } from '../ui/EsperandoMicrofone';
+import { OuvindoEntrada } from '../ui/OuvindoEntrada';
 import { useMontado } from '../ui/useMontado';
 import { carregarRevisao } from './revisao';
 
@@ -163,7 +165,7 @@ export function OuvidoPagina({ fixo, aoTerminar }: PropsOuvidoPagina = {}) {
   async function ligarMicrofone() {
     setMicrofone('abrindo');
     try {
-      const d = await iniciarDetector((q) => aoQuadro.current(q));
+      const d = await abrirEntradaPreferida((q) => aoQuadro.current(q));
       if (!montado.current) {
         d.parar();
         return;
@@ -307,6 +309,7 @@ export function OuvidoPagina({ fixo, aoTerminar }: PropsOuvidoPagina = {}) {
                 </button>
               )}{' '}
               {microfone === 'abrindo' && <EsperandoMicrofone />}
+              {microfone === 'ligado' && <OuvindoEntrada detector={detector.current} />}
               {microfone === 'erro' && (
                 <span role="alert">Não deu para abrir o microfone. Responda clicando.</span>
               )}

@@ -29,6 +29,8 @@ export interface Detector {
    * `atrasoS`, para cair onde a pessoa o ouviu enquanto tocava, e um pouco mais baixo.
    */
   misturarParaGravar(outro: MediaStream, atrasoS: number): MediaStream;
+  /** Volume RMS do último quadro, 0–1. */
+  volume(): number;
   definirCanal(canal: Canal): void;
   definirFiltroZumbido(ativo: boolean): void;
 }
@@ -143,6 +145,7 @@ export async function iniciarDetector(
   detector.minVolumeDecibels = -50;
   const buffer = new Float32Array(TAMANHO_JANELA);
   let quadroId = 0;
+  let volumeAtual = 0;
 
   const ciclo = () => {
     analisador.getFloatTimeDomainData(buffer);
@@ -151,7 +154,8 @@ export async function iniciarDetector(
       return rms(bufferMedidor);
     });
     const [frequencia, clareza] = detector.findPitch(buffer, ctx.sampleRate);
-    aoQuadro({ t: performance.now(), frequencia, clareza, rms: rms(buffer), rmsCanais });
+    volumeAtual = rms(buffer);
+    aoQuadro({ t: performance.now(), frequencia, clareza, rms: volumeAtual, rmsCanais });
     quadroId = requestAnimationFrame(ciclo);
   };
   quadroId = requestAnimationFrame(ciclo);
@@ -175,6 +179,7 @@ export async function iniciarDetector(
     },
     // Metade da janela de análise + latência de entrada informada pelo navegador.
     latenciaBaseMs: (TAMANHO_JANELA / 2 / ctx.sampleRate) * 1000 + (ctx.baseLatency ?? 0) * 1000,
+    volume: () => volumeAtual,
     definirCanal,
     definirFiltroZumbido,
     parar() {
