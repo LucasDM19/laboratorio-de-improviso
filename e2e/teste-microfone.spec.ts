@@ -80,3 +80,32 @@ test('com zumbido de 60 Hz, o filtro deixa reconhecer o Lá2', async ({
     await navegador.close();
   }
 });
+
+for (const [tela, rota, botao] of [
+  ['teste do microfone', '/#/teste-microfone', 'Ligar microfone'],
+  ['treino do braço', '/#/treino-braco', 'Responder tocando (ligar microfone)'],
+  ['jam', '/#/jam', 'Começar jam'],
+] as const) {
+  test(`${tela}: avisa quando o navegador não responde ao pedido de microfone`, async ({
+    page,
+  }) => {
+    await page.addInitScript({
+      content: 'navigator.mediaDevices.getUserMedia = () => new Promise(() => {});',
+    });
+    await page.goto(rota);
+    await page.getByRole('button', { name: botao }).click();
+    await expect(page.getByText('Abrindo o microfone…')).toBeVisible();
+    await expect(page.getByText(/Procure o aviso de permissão/)).toBeVisible({ timeout: 6000 });
+  });
+}
+
+test('explica quando a interface está ocupada e deixa tentar de novo', async ({ page }) => {
+  await page.addInitScript({
+    content: `navigator.mediaDevices.getUserMedia = () =>
+      Promise.reject(new DOMException('Could not start audio source', 'NotReadableError'));`,
+  });
+  await page.goto('/#/teste-microfone');
+  await page.getByRole('button', { name: 'Ligar microfone' }).click();
+  await expect(page.getByRole('alert')).toContainText('ocupada');
+  await expect(page.getByRole('button', { name: 'Ligar microfone' })).toBeEnabled();
+});
