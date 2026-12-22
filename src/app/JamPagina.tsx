@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { MotorDeBase } from '../audio/engine/base';
-import { type Detector, iniciarDetector } from '../audio/input/detectorAltura';
+import type { Detector } from '../audio/input/detectorAltura';
+import { abrirEntradaPreferida } from '../audio/input/entradaPreferida';
 import { Estabilizador, type Quadro } from '../audio/input/estabilizador';
 import { type Gravador, iniciarGravacao, podeGravar } from '../audio/input/gravador';
 import { MISSOES, type Missao } from '../content/missoes';
@@ -36,6 +37,7 @@ import {
 } from '../storage';
 import { Braco, type Rotulo } from '../ui/Braco';
 import { EsperandoMicrofone } from '../ui/EsperandoMicrofone';
+import { OuvindoEntrada } from '../ui/OuvindoEntrada';
 import { useMontado } from '../ui/useMontado';
 import { REGIOES } from './BracoPagina';
 
@@ -253,7 +255,7 @@ export function JamPagina({ fixo, aoTerminar }: PropsJamPagina = {}) {
   async function ligarMicrofone() {
     setMicrofone('abrindo');
     try {
-      const d = await iniciarDetector((q) => aoQuadro.current(q));
+      const d = await abrirEntradaPreferida((q) => aoQuadro.current(q));
       if (!montado.current) {
         d.parar();
         return;
@@ -518,6 +520,11 @@ export function JamPagina({ fixo, aoTerminar }: PropsJamPagina = {}) {
       {microfone === 'abrindo' && (
         <p className="feedback dica">
           <EsperandoMicrofone />
+        </p>
+      )}
+      {microfone === 'ligado' && (
+        <p>
+          <OuvindoEntrada detector={detector.current} />
         </p>
       )}
       {microfone === 'erro' && (

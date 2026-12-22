@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { tocarNota } from '../audio/engine/notaAvulsa';
-import { type Detector, iniciarDetector } from '../audio/input/detectorAltura';
+import type { Detector } from '../audio/input/detectorAltura';
+import { abrirEntradaPreferida } from '../audio/input/entradaPreferida';
 import { Estabilizador, type Quadro } from '../audio/input/estabilizador';
 import {
   nomeDoMidi,
@@ -24,6 +25,7 @@ import { XP_ACERTO, XP_ERRO } from '../progress/pontuacao';
 import { abrirBanco, registrarTentativa } from '../storage';
 import { Braco } from '../ui/Braco';
 import { EsperandoMicrofone } from '../ui/EsperandoMicrofone';
+import { OuvindoEntrada } from '../ui/OuvindoEntrada';
 import { useMontado } from '../ui/useMontado';
 import { REGIOES } from './BracoPagina';
 import { carregarRevisao } from './revisao';
@@ -210,7 +212,7 @@ export function TreinoBraco({ fixo, aoTerminar }: PropsTreinoBraco = {}) {
   async function ligarMicrofone() {
     setMicrofone('abrindo');
     try {
-      const d = await iniciarDetector((q) => aoQuadro.current(q));
+      const d = await abrirEntradaPreferida((q) => aoQuadro.current(q));
       if (!montado.current) {
         d.parar();
         return;
@@ -301,6 +303,7 @@ export function TreinoBraco({ fixo, aoTerminar }: PropsTreinoBraco = {}) {
           </button>
         )}{' '}
         {microfone === 'abrindo' && <EsperandoMicrofone />}
+        {microfone === 'ligado' && <OuvindoEntrada detector={detector.current} />}
         {microfone === 'erro' && (
           <span role="alert">
             Não deu para abrir o microfone. Você ainda pode responder clicando no braço.

@@ -5,6 +5,11 @@ import {
   iniciarDetector,
   listarEntradas,
 } from '../audio/input/detectorAltura';
+import {
+  abrirEntradaPreferida,
+  lerEntradaPreferida,
+  salvarEntradaPreferida,
+} from '../audio/input/entradaPreferida';
 import { CONFIG_PADRAO, Estabilizador, type Quadro } from '../audio/input/estabilizador';
 import type { Canal } from '../audio/input/filtros';
 import { frequenciaParaNota, type NotaDetectada, nomeDoMidi, solfejoDaClasse } from '../core';
@@ -65,8 +70,8 @@ export function TesteMicrofone() {
   const [entradas, setEntradas] = useState<Entrada[]>([]);
   const [idEntrada, setIdEntrada] = useState<string>('');
   const [nomeEntrada, setNomeEntrada] = useState<string>('');
-  const [canal, setCanal] = useState<Canal>('mistura');
-  const [filtrarZumbido, setFiltrarZumbido] = useState(true);
+  const [canal, setCanal] = useState<Canal>(() => lerEntradaPreferida().canal);
+  const [filtrarZumbido, setFiltrarZumbido] = useState(() => lerEntradaPreferida().filtrarZumbido);
   const [canais, setCanais] = useState(1);
 
   const [quantidade, setQuantidade] = useState(30);
@@ -147,25 +152,27 @@ export function TesteMicrofone() {
     [registrar, alvos],
   );
 
-  async function ligar(id: string = idEntrada) {
+  /** Sem id, abre a entrada escolhida da última vez (ou a padrão). */
+  async function ligar(id?: string) {
     setErro(null);
     setAbrindo(true);
     detectorRef.current?.parar();
     detectorRef.current = null;
     try {
-      const d = await iniciarDetector((q) => aoQuadroRef.current(q), {
-        idEntrada: id || undefined,
-        canal,
-        filtrarZumbido,
-      });
+      const ouvir = (q: Quadro) => aoQuadroRef.current(q);
+      const d = id
+        ? await iniciarDetector(ouvir, { idEntrada: id, canal, filtrarZumbido })
+        : await abrirEntradaPreferida(ouvir);
       if (!montado.current) {
         d.parar();
         return;
       }
+      d.definirCanal(canal); // o que a lista de canais mostra, mesmo se a entrada mudou
       detectorRef.current = d;
+      if (id && d.entrada) salvarEntradaPreferida({ entrada: d.entrada });
       setCanais(d.canais);
       setInfo({ taxa: d.taxaAmostragem, latenciaBase: d.latenciaBaseMs });
-      setIdEntrada(d.entrada?.id ?? id);
+      setIdEntrada(d.entrada?.id ?? id ?? '');
       setNomeEntrada(d.entrada?.nome ?? '');
       setEntradas(await listarEntradas());
       setLigado(true);
@@ -201,17 +208,21 @@ export function TesteMicrofone() {
 
   function trocarCanal(c: Canal) {
     setCanal(c);
+    salvarEntradaPreferida({ canal: c });
     detectorRef.current?.definirCanal(c);
   }
 
   function trocarFiltro(ativo: boolean) {
     setFiltrarZumbido(ativo);
+    salvarEntradaPreferida({ filtrarZumbido: ativo });
     detectorRef.current?.definirFiltroZumbido(ativo);
   }
 
   function trocarEntrada(id: string) {
     setIdEntrada(id);
+    const entrada = entradas.find((e) => e.id === id);
     if (ligado) void ligar(id);
+    else if (entrada) salvarEntradaPreferida({ entrada });
   }
 
   function iniciarTeste() {
@@ -273,7 +284,8 @@ export function TesteMicrofone() {
         Este é o teste técnico da issue #3: verificar se o app reconhece bem as notas da sua
         guitarra pelo microfone. Funciona com o microfone do PC ou do celular (violão, ou guitarra
         no amplificador) e com uma interface de áudio USB (guitarra plugada direto). Depois de
-        ligar, escolha a entrada na lista. Num lugar silencioso o resultado é melhor.
+        ligar, escolha a entrada na lista: ela vale também para os treinos, a jam e a sessão. Num
+        lugar silencioso o resultado é melhor.
       </p>
 
       <section aria-labelledby="titulo-afinador">
