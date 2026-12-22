@@ -4,6 +4,7 @@ import {
   avaliarArpejo,
   avaliarIntervalo,
   avaliarNota,
+  cifrasDosTipos,
   descreverAlvo,
   gerarPerguntas,
   nomeDoIntervalo,
@@ -31,6 +32,18 @@ describe('gerarPerguntas', () => {
       expect(posicoesDoMidi(p.midiAlvo, REGIAO).length).toBeGreaterThan(0);
       expect(p.enunciado).toMatch(/toque a .* acima/);
     }
+  });
+
+  it('limita os arpejos aos tipos de acorde pedidos', () => {
+    const cifras = cifrasDosTipos(['maior', 'menor']);
+    expect(cifras.size).toBe(24);
+    expect(cifras).not.toContain('Ab7');
+    const ps = gerarPerguntas('arpejo', 60, 3, REGIAO, undefined, ['maior', 'menor']);
+    for (const p of ps as P<'arpejo'>[]) {
+      expect(cifras).toContain(p.cifra);
+      expect(p.graus).toHaveLength(3);
+    }
+    expect(() => gerarPerguntas('arpejo', 1, 3, REGIAO, undefined, [])).toThrow();
   });
 
   it('gera arpejos com notas e graus na ordem', () => {

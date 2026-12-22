@@ -93,7 +93,12 @@ export function SessaoPagina() {
           </h2>
           {atual.modulo === 'braco' ? (
             <TreinoBraco
-              fixo={{ tipo: atual.tipo, regiao: atual.regiao, quantidade: atual.quantidade }}
+              fixo={{
+                tipo: atual.tipo,
+                regiao: atual.regiao,
+                quantidade: atual.quantidade,
+                acordes: atual.acordes,
+              }}
               aoTerminar={concluir}
             />
           ) : atual.modulo === 'jam' ? (

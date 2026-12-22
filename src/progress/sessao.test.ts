@@ -10,6 +10,8 @@ const t = (exercicio: string, acerto: boolean, i: number) => ({
   data: i * 1000,
 });
 
+const licaoFeita = (alvo: string) => ({ ...t('licao', true, 0), alvo });
+
 describe('nivelDeIntervalos', () => {
   it('começa no 1 e sobe com bons resultados', () => {
     expect(nivelDeIntervalos([])).toBe(1);
@@ -57,7 +59,26 @@ describe('planejarSessao', () => {
   it('com braço no nível 2, alterna intervalos e arpejos', () => {
     const historico = Array.from({ length: 12 }, (_, i) => t('braco:nota', true, i)); // 120 XP
     expect(planejarSessao(historico, 0, 0)[1]?.tipo).toBe('intervalo');
-    expect(planejarSessao(historico, DIA, 0)[1]?.tipo).toBe('arpejo');
+    const comTriades = [...historico, licaoFeita('triades-no-braco')];
+    expect(planejarSessao(comTriades, 0, 0)[1]?.tipo).toBe('intervalo');
+    expect(planejarSessao(comTriades, DIA, 0)[1]).toMatchObject({
+      tipo: 'arpejo',
+      acordes: ['maior', 'menor'],
+    });
+  });
+
+  it('só pede arpejos dos acordes que a trilha já apresentou', () => {
+    const historico = Array.from({ length: 12 }, (_, i) => t('braco:nota', true, i));
+    const segunda = (...extra: typeof historico) =>
+      planejarSessao([...historico, ...extra], DIA, 0)[1];
+    expect(segunda()).toMatchObject({ tipo: 'nota', titulo: 'Achar notas na posição VII' });
+    expect(segunda()).not.toHaveProperty('acordes');
+    // Pular níveis no diagnóstico não apresenta acorde nenhum.
+    expect(segunda({ ...t('diagnostico', true, 1), alvo: '3' })?.tipo).toBe('nota');
+    expect(segunda({ ...licaoFeita('triades-no-braco'), acerto: false })?.tipo).toBe('nota');
+    expect(segunda(licaoFeita('triades-no-braco'), licaoFeita('cifras-e-tetrades'))).toMatchObject({
+      acordes: ['maior', 'menor', '7', 'm7', 'maj7'],
+    });
   });
 
   it('com intervalos no nível 3, alterna o ouvido com tríades', () => {

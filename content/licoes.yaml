@@ -2,6 +2,8 @@
 # para o app (nada copiado do Open Music Theory), a seção do OMT2 para ler mais (chave de
 # content/fontes.yaml) e uma prática que conclui a lição: um treino de braço ou de ouvido com meta
 # de acertos, ou uma missão de jam (content/missoes.yaml) cumprida.
+# `acordes` diz quais tipos de acorde a lição apresenta: a Sessão de hoje só pede arpejos deles
+# depois que a lição é concluída.
 # Validado por src/content/licoes.ts.
 licoes:
   # Nível 1: pentatônica e blues de 12 compassos
@@ -134,6 +136,7 @@ licoes:
     texto:
       - "Uma tríade tem três notas: fundamental (1), 3ª e 5ª. Na maior a 3ª é maior, e na menor ela é menor. Tocar essas notas uma de cada vez é tocar um arpejo."
       - "Os arpejos são a ponte entre a escala e o acorde: quando você sabe o arpejo, sabe quais notas da escala combinam com aquele acorde."
+    acordes: [maior, menor]
     passos:
       - "Toque o arpejo pedido, uma nota de cada vez, na ordem."
       - "Use o desenho dos intervalos da lição anterior."
@@ -240,6 +243,7 @@ licoes:
     texto:
       - "A cifra diz o acorde em poucas letras: C é Dó maior, Cm é menor, C7 tem 7ª menor, Cmaj7 tem 7ª maior e Cm7 é menor com 7ª menor. Na bossa e no jazz quase todo acorde tem 7ª."
       - "Cada tipo tem um som próprio: o maj7 é suave, o 7 pede resolução e o m7 é macio e escuro."
+    acordes: ["7", m7, maj7]
     passos:
       - "Ouça e reconheça o tipo do acorde de sétima."
     pratica:

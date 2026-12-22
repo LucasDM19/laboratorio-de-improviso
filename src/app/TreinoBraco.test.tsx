@@ -1,12 +1,19 @@
 import 'fake-indexeddb/auto';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { Detector } from '../audio/input/detectorAltura';
+import { abrirEntradaPreferida } from '../audio/input/entradaPreferida';
+import type { Quadro } from '../audio/input/estabilizador';
 import { posicoesDaClasse } from '../core';
-import { gerarPerguntas, type Pergunta, posicoesDoMidi } from '../exercises/braco';
-import { abrirBanco, listarTentativas } from '../storage';
+import { cifrasDosTipos, gerarPerguntas, type Pergunta, posicoesDoMidi } from '../exercises/braco';
+import { abrirBanco, listarTentativas, registrarTentativa } from '../storage';
 import { TreinoBraco } from './TreinoBraco';
 
 vi.mock('../audio/engine/notaAvulsa', () => ({ tocarNota: () => Promise.resolve() }));
+vi.mock('../audio/input/entradaPreferida', () => ({
+  abrirEntradaPreferida: vi.fn(() => Promise.reject(new Error('sem microfone'))),
+}));
+vi.mock('../ui/OuvindoEntrada', () => ({ OuvindoEntrada: () => null }));
 
 const SEED = 1234;
 const V = { casaMin: 5, casaMax: 8 };
@@ -89,6 +96,106 @@ describe('TreinoBraco', () => {
     }
     expect(screen.getByTestId('feedback')).toHaveTextContent(`Arpejo de ${p?.cifra} completo!`);
     expect(screen.getByRole('button', { name: 'Próxima' })).toBeInTheDocument();
+  });
+
+  it('arpejo: esconde as notas conforme os acertos e mostra a quem pede ajuda', async () => {
+    const [p] = gerarPerguntas('arpejo', 1, SEED, V, () => 1, ['menor']) as Extract<
+      Pergunta,
+      { tipo: 'arpejo' }
+    >[];
+    const cifra = p?.cifra ?? '';
+    const notas = p?.notas ?? [];
+    const db = abrirBanco();
+    await db.tentativas.clear();
+    const aoTerminar = vi.fn();
+    const comecar = async () => {
+      const tela = render(
+        <TreinoBraco
+          fixo={{ tipo: 'arpejo', regiao: 'v', quantidade: 1, acordes: ['menor'] }}
+          aoTerminar={aoTerminar}
+        />,
+      );
+      fireEvent.click(screen.getByRole('button', { name: 'Começar esta etapa' }));
+      expect(await screen.findByTestId('enunciado')).toHaveTextContent(cifra);
+      return tela;
+    };
+    const marcadas = () => document.querySelectorAll('.braco-casa.marcada').length;
+    const casasDe = (ns: string[]) => ns.flatMap((n) => posicoesDaClasse(n, V)).length;
+    const tocar = (n: string) => {
+      const pos = posicoesDaClasse(n, V)[0];
+      fireEvent.click(casa(pos?.corda ?? 0, pos?.casa ?? 0));
+    };
+    const guardadas = (n: number) =>
+      waitFor(async () => {
+        const ts = await listarTentativas(db, { exercicio: 'braco:arpejo' });
+        expect(ts).toHaveLength(n);
+        return ts.at(-1);
+      });
+
+    // Acorde novo: tudo à vista desde o início, e vale como acerto.
+    let tela = await comecar();
+    expect(marcadas()).toBe(casasDe(notas));
+    expect(screen.queryByRole('button', { name: 'Ver as notas no braço' })).toBeNull();
+    notas.forEach(tocar);
+    fireEvent.click(screen.getByRole('button', { name: 'Continuar' }));
+    expect(aoTerminar).toHaveBeenLastCalledWith({ acertos: 1, total: 1 });
+    await guardadas(1);
+    tela.unmount();
+
+    // Um acerto em cada um dos outros acordes, para a revisão sortear o mesmo de novo.
+    for (const alvo of cifrasDosTipos(['menor'])) {
+      if (alvo === cifra) continue;
+      await registrarTentativa(db, {
+        exercicio: 'braco:arpejo',
+        alvo,
+        resposta: null,
+        acerto: true,
+        latenciaMs: null,
+        data: SEED,
+      });
+    }
+
+    // Depois de um acerto: só a fundamental, e as outras aparecem quando ela as toca.
+    tela = await comecar();
+    expect(marcadas()).toBe(casasDe(notas.slice(0, 1)));
+    notas.slice(0, 2).forEach(tocar);
+    expect(marcadas()).toBe(casasDe(notas.slice(0, 2)));
+
+    // Pedir para ver mostra tudo, mas não conta como acerto.
+    fireEvent.click(screen.getByRole('button', { name: 'Ver as notas no braço' }));
+    expect(marcadas()).toBe(casasDe(notas));
+    notas.slice(2).forEach(tocar);
+    expect(screen.getByTestId('feedback')).toHaveTextContent(/completo!.*volta na revisão/);
+    fireEvent.click(screen.getByRole('button', { name: 'Continuar' }));
+    expect(aoTerminar).toHaveBeenLastCalledWith({ acertos: 0, total: 1 });
+    await guardadas(13);
+    const ultima = (await listarTentativas(db)).find((t) => t.detalhes?.ajuda);
+    expect(ultima).toMatchObject({ alvo: cifra, acerto: false });
+    tela.unmount();
+    db.close();
+  });
+
+  it('arpejo pelo microfone não tem limite de tempo; achar a nota continua com 20 s', async () => {
+    let aoQuadro: (q: Quadro) => void = () => {};
+    vi.mocked(abrirEntradaPreferida).mockImplementation(async (f) => {
+      aoQuadro = f;
+      return { parar: () => {} } as Detector;
+    });
+    const silencio = (t: number) =>
+      act(async () => aoQuadro({ t, frequencia: 0, clareza: 0, rms: 0 }));
+    for (const tipo of ['arpejo', 'nota'] as const) {
+      const tela = render(<TreinoBraco fixo={{ tipo, regiao: 'v', quantidade: 2 }} />);
+      fireEvent.click(screen.getByRole('button', { name: 'Começar esta etapa' }));
+      await screen.findByTestId('enunciado');
+      fireEvent.click(screen.getByRole('button', { name: /ligar microfone/ }));
+      await screen.findByRole('button', { name: 'Desligar microfone' });
+      await silencio(performance.now() + 600_000);
+      const feedback = screen.getByTestId('feedback');
+      if (tipo === 'nota') expect(feedback).toHaveTextContent('O tempo acabou');
+      else expect(feedback).toBeEmptyDOMElement();
+      tela.unmount();
+    }
+    vi.mocked(abrirEntradaPreferida).mockRejectedValue(new Error('sem microfone'));
   });
 
   it('intervalo: destaca a casa de partida', async () => {

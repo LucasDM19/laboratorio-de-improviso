@@ -1,7 +1,9 @@
 import { MISSOES, type Missao } from '../content/missoes';
+import type { TipoAcorde } from '../core';
 import { nivelDoDiagnostico } from './diagnostico';
 import { diaLocal, nivelDoXp, resumirProgresso } from './pontuacao';
 import type { TentativaParaRevisao } from './revisao';
+import { acordesApresentados } from './trilha';
 
 /**
  * Monta a "Sessão de hoje" (issues #27 e #38): aquecimento no braço, treino de ouvido e uma
@@ -16,6 +18,8 @@ export type Etapa =
       tipo: 'nota' | 'intervalo' | 'arpejo';
       regiao: RegiaoSessao;
       quantidade: number;
+      /** Nos arpejos: só os tipos de acorde que a trilha já apresentou. */
+      acordes?: TipoAcorde[];
       titulo: string;
     }
   | {
@@ -105,8 +109,10 @@ export function planejarSessao(
     resumo.habilidades.find((h) => h.habilidade === 'braco')?.xp ?? 0,
   ).nivel;
   // Começa só achando notas; a partir do nível 2 do braço, alterna intervalos e arpejos.
+  // Arpejo só entra depois de uma lição da trilha apresentar os acordes; até lá, mais notas.
+  const acordes = acordesApresentados(tentativas);
   const segundo: 'nota' | 'intervalo' | 'arpejo' =
-    nivelBraco < 2 ? 'nota' : dia % 2 === 0 ? 'intervalo' : 'arpejo';
+    nivelBraco < 2 ? 'nota' : dia % 2 === 0 ? 'intervalo' : acordes.length > 0 ? 'arpejo' : 'nota';
   const regiaoSegunda = REGIOES[(REGIOES.indexOf(regiao) + 1) % REGIOES.length] as RegiaoSessao;
   const nivel = nivelDeIntervalos(tentativas);
   const missao = missaoDoDia(tentativas, dia);
@@ -133,6 +139,7 @@ export function planejarSessao(
       regiao: regiaoSegunda,
       quantidade: PERGUNTAS_POR_ETAPA,
       titulo: tituloSegundo,
+      ...(segundo === 'arpejo' && { acordes }),
     },
     {
       modulo: 'ouvido',

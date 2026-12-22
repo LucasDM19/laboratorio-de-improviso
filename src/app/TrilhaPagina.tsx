@@ -211,7 +211,12 @@ function LicaoPagina({
           <div key={tentativa}>
             {p.tipo === 'braco' ? (
               <TreinoBraco
-                fixo={{ tipo: p.exercicio, regiao: p.regiao, quantidade: p.quantidade }}
+                fixo={{
+                  tipo: p.exercicio,
+                  regiao: p.regiao,
+                  quantidade: p.quantidade,
+                  acordes: p.exercicio === 'arpejo' ? licao.acordes : undefined,
+                }}
                 aoTerminar={terminar}
               />
             ) : p.tipo === 'ouvido' ? (
