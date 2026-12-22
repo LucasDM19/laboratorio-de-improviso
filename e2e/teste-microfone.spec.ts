@@ -129,7 +129,7 @@ test('a entrada escolhida no teste vale para a sessão de hoje', async ({
     await expect(page.getByTestId('nota-atual')).toHaveText('Lá (A2)', { timeout: 10_000 });
 
     await page.getByRole('navigation').getByRole('link', { name: 'Sessão de hoje' }).click();
-    await page.getByRole('button', { name: 'Responder tocando (ligar microfone)' }).click();
+    // O microfone continua aberto ao trocar de tela: a sessão já ouve, sem outro clique.
     await expect(page.getByText('Ouvindo: Fake Audio Input 2')).toBeVisible();
     await expect
       .poll(() =>
@@ -138,6 +138,59 @@ test('a entrada escolhida no teste vale para a sessão de hoje', async ({
           .evaluate((b) => (b as unknown as { value: number }).value),
       )
       .toBeGreaterThan(0);
+  } finally {
+    await navegador.close();
+  }
+});
+
+test('microfone lento abre uma vez só: outras telas não esperam de novo', async ({
+  baseURL,
+  browserName,
+}, info) => {
+  test.skip(
+    browserName !== 'chromium' || info.project.name !== 'chromium',
+    'só no Chromium desktop',
+  );
+  const navegador = await abrirComMicrofoneFalso(audioLa2, info.project.use.channel);
+  try {
+    const page = await navegador.newPage();
+    // Cada abertura leva 2 s, como numa interface de áudio lenta.
+    await page.addInitScript({
+      content: `window.aberturas = 0;
+        const original = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);
+        navigator.mediaDevices.getUserMedia = async (c) => {
+          window.aberturas++;
+          await new Promise((r) => setTimeout(r, 2000));
+          return original(c);
+        };`,
+    });
+    const aberturas = () => page.evaluate('window.aberturas');
+    await page.goto(`${baseURL}/#/teste-microfone`);
+    await page.getByRole('button', { name: 'Ligar microfone' }).click();
+    await expect(page.getByTestId('tempo-abertura')).toContainText(
+      /abrir a entrada padrão: 2\.\d s/,
+      {
+        timeout: 6000,
+      },
+    );
+
+    const menu = page.getByRole('navigation');
+    await menu.getByRole('link', { name: 'Início' }).click();
+    await menu.getByRole('link', { name: 'Teste do microfone' }).click();
+    await expect(page.getByTestId('nota-atual')).toBeVisible({ timeout: 1000 });
+    for (const tela of ['Sessão de hoje', 'Treinar o braço']) {
+      await menu.getByRole('link', { name: tela }).click();
+      await expect(page.getByText(/^Ouvindo: /)).toBeVisible({ timeout: 1000 });
+    }
+    expect(await aberturas()).toBe(1);
+
+    // Desligar fecha de verdade: a próxima tela não volta a ouvir sozinha.
+    await page.getByRole('button', { name: 'Desligar microfone' }).click();
+    await menu.getByRole('link', { name: 'Sessão de hoje' }).click();
+    await expect(
+      page.getByRole('button', { name: 'Responder tocando (ligar microfone)' }),
+    ).toBeEnabled();
+    expect(await aberturas()).toBe(1);
   } finally {
     await navegador.close();
   }

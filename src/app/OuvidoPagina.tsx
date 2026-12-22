@@ -3,6 +3,7 @@ import { prepararAudio, tocarNotas } from '../audio/engine/piano';
 import type { Detector } from '../audio/input/detectorAltura';
 import { abrirEntradaPreferida } from '../audio/input/entradaPreferida';
 import { Estabilizador, type Quadro } from '../audio/input/estabilizador';
+import { fecharMicrofone, microfoneAberto } from '../audio/input/microfone';
 import { nomeDoMidi, solfejoDaClasse } from '../core';
 import {
   avaliarOuvido,
@@ -180,11 +181,22 @@ export function OuvidoPagina({ fixo, aoTerminar }: PropsOuvidoPagina = {}) {
 
   function desligarMicrofone() {
     detector.current?.parar();
+    fecharMicrofone();
     detector.current = null;
     setMicrofone('desligado');
   }
 
   useEffect(() => () => detector.current?.parar(), []);
+
+  // Já aberto por outra tela ou etapa: volta a ouvir na hora, sem outro clique.
+  const ligarRef = useRef(ligarMicrofone);
+  ligarRef.current = ligarMicrofone;
+  useEffect(() => {
+    const t = setTimeout(() => {
+      if (microfoneAberto() && !detector.current) void ligarRef.current();
+    }, 0);
+    return () => clearTimeout(t);
+  }, []);
 
   const total = acertos.filter(Boolean).length;
 
