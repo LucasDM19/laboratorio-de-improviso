@@ -129,6 +129,13 @@ export function TreinoBraco({ fixo, aoTerminar }: PropsTreinoBraco = {}) {
   const pergunta = perguntas[indice];
   const apoio: Apoio =
     ajuda || pergunta?.tipo !== 'arpejo' ? 'todas' : (apoios.get(pergunta.cifra) ?? 'todas');
+  const marcadas = useMemo(() => {
+    if (!pergunta) return [];
+    if (respondida) return respostaNoBraco(pergunta);
+    if (pergunta.tipo !== 'arpejo') return [];
+    const aVista = new Set(pergunta.graus.filter((_, i) => notaAVista(i, passo, apoio)));
+    return respostaNoBraco(pergunta).filter((m) => aVista.has(m.grau));
+  }, [pergunta, respondida, passo, apoio]);
   const emAndamento = pergunta !== undefined && resultados.length < perguntas.length;
   const terminou = perguntas.length > 0 && resultados.length === perguntas.length;
   const { casaMin, casaMax } = REGIOES[regiao];
@@ -282,14 +289,6 @@ export function TreinoBraco({ fixo, aoTerminar }: PropsTreinoBraco = {}) {
   }
 
   useEffect(() => () => detector.current?.parar(), []);
-
-  const marcadas = useMemo(() => {
-    if (!pergunta) return [];
-    if (respondida) return respostaNoBraco(pergunta);
-    if (pergunta.tipo !== 'arpejo') return [];
-    const aVista = new Set(pergunta.graus.filter((_, i) => notaAVista(i, passo, apoio)));
-    return respostaNoBraco(pergunta).filter((m) => aVista.has(m.grau));
-  }, [pergunta, respondida, passo, apoio]);
 
   const acertos = resultados.filter((r) => r.acerto).length;
   const latencia = mediana(
