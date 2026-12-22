@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   fecharMicrofone,
   MANTER_ABERTO_MS,
-  microfoneAberto,
+  microfoneEmUso,
   pegarMicrofone,
   temposDaAbertura,
   zerarTempos,
@@ -44,7 +44,7 @@ describe('microfone compartilhado', () => {
   it('a segunda tela reaproveita a entrada, sem abrir de novo', async () => {
     const a = await pegarMicrofone('umc');
     a.soltar();
-    expect(microfoneAberto()).toBe(true);
+    expect(microfoneEmUso()).toBe(true);
     const b = await pegarMicrofone('umc');
     expect(b.fluxo).toBe(a.fluxo);
     expect(getUserMedia).toHaveBeenCalledOnce();
@@ -52,14 +52,14 @@ describe('microfone compartilhado', () => {
     // Em uso, não fecha pelo tempo; soltar duas vezes conta uma.
     a.soltar();
     vi.advanceTimersByTime(MANTER_ABERTO_MS * 2);
-    expect(microfoneAberto()).toBe(true);
+    expect(microfoneEmUso()).toBe(true);
   });
 
   it('fecha sozinho depois de um tempo sem uso', async () => {
     (await pegarMicrofone(undefined)).soltar();
     vi.advanceTimersByTime(MANTER_ABERTO_MS);
     await vi.runAllTimersAsync();
-    expect(microfoneAberto()).toBe(false);
+    expect(microfoneEmUso()).toBe(false);
     expect(abertos[0]?.trilha.readyState).toBe('ended');
   });
 
@@ -73,7 +73,9 @@ describe('microfone compartilhado', () => {
   });
 
   it('dois pedidos durante a espera viram um só', async () => {
-    const [a, b] = await Promise.all([pegarMicrofone('umc'), pegarMicrofone('umc')]);
+    const primeira = pegarMicrofone('umc');
+    expect(microfoneEmUso()).toBe(true); // ainda abrindo
+    const [a, b] = await Promise.all([primeira, pegarMicrofone('umc')]);
     expect(a.fluxo).toBe(b.fluxo);
     expect(getUserMedia).toHaveBeenCalledOnce();
   });
@@ -83,7 +85,7 @@ describe('microfone compartilhado', () => {
     await expect(pegarMicrofone('umc')).rejects.toThrow('ocupada');
     await pegarMicrofone('umc');
     abertos[0]?.trilha.stop();
-    expect(microfoneAberto()).toBe(false);
+    expect(microfoneEmUso()).toBe(false);
     await pegarMicrofone('umc');
     expect(getUserMedia).toHaveBeenCalledTimes(3);
   });

@@ -38,8 +38,11 @@ export async function medir<T>(parte: string, fazer: () => Promise<T>): Promise<
 
 const vivo = (s: MediaStream) => s.getAudioTracks().some((t) => t.readyState === 'live');
 
-/** Há uma entrada aberta, pronta para usar sem espera? */
-export const microfoneAberto = () => pronto !== null && vivo(pronto);
+/**
+ * Há uma entrada aberta, ou ainda abrindo? A tela nova entra nela sem outro clique, mesmo que a
+ * pessoa tenha mudado de etapa antes de um microfone lento responder.
+ */
+export const microfoneEmUso = () => aberto !== null && (pronto === null || vivo(pronto));
 
 /** Fecha a entrada de verdade (o ícone de microfone do navegador apaga). */
 export function fecharMicrofone() {

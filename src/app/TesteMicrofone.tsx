@@ -15,7 +15,7 @@ import type { Canal } from '../audio/input/filtros';
 import {
   fecharMicrofone,
   medir,
-  microfoneAberto,
+  microfoneEmUso,
   type TempoDeAbertura,
   temposDaAbertura,
   zerarTempos,
@@ -211,12 +211,12 @@ export function TesteMicrofone() {
   }, [aoQuadro]);
   useEffect(() => () => detectorRef.current?.parar(), []);
 
-  // Já aberto por outra tela: volta a ouvir na hora, sem outro clique.
+  // Já aberto (ou abrindo) por outra tela: volta a ouvir na hora, sem outro clique.
   const ligarRef = useRef(ligar);
   ligarRef.current = ligar;
   useEffect(() => {
     const t = setTimeout(() => {
-      if (microfoneAberto() && !detectorRef.current) void ligarRef.current();
+      if (microfoneEmUso() && !detectorRef.current) void ligarRef.current();
     }, 0);
     return () => clearTimeout(t);
   }, []);
