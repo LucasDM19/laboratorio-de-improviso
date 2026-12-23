@@ -1,6 +1,7 @@
 import { PitchDetector } from 'pitchy';
 import type { Quadro } from './estabilizador';
 import { type Canal, CORTE_PASSA_ALTAS_HZ, frequenciasDoZumbido, qDoNotch, rms } from './filtros';
+import { pegarMicrofone } from './microfone';
 
 /**
  * Captura o microfone e entrega um Quadro por frame de animação.
@@ -15,6 +16,7 @@ export const VOLUME_DA_BASE_NA_GRAVACAO = 0.5;
 export const TAMANHO_JANELA = 2048; // ~43 ms a 48 kHz: cobre ~3,5 períodos do Mi grave (82 Hz)
 
 export interface Detector {
+  /** Para de ouvir. A entrada fica aberta um tempo para a próxima tela (ver microfone.ts). */
   parar(): void;
   /** Id e nome do dispositivo que o navegador realmente abriu. */
   readonly entrada: Entrada | null;
@@ -62,17 +64,7 @@ export async function iniciarDetector(
   aoQuadro: (q: Quadro) => void,
   { idEntrada, canal = 'mistura', filtrarZumbido = true, rede = 60 }: OpcoesDetector = {},
 ): Promise<Detector> {
-  const stream = await navigator.mediaDevices.getUserMedia({
-    audio: {
-      ...(idEntrada ? { deviceId: { exact: idEntrada } } : {}),
-      // Pede os dois canais: em interfaces, a guitarra pode estar só na entrada 1 ou só na 2.
-      channelCount: { ideal: 2 },
-      // Processamentos de voz atrapalham a leitura de instrumento.
-      echoCancellation: false,
-      noiseSuppression: false,
-      autoGainControl: false,
-    },
-  });
+  const { fluxo: stream, soltar } = await pegarMicrofone(idEntrada);
   const trilha = stream.getAudioTracks()[0];
   const canais = trilha?.getSettings().channelCount ?? 1;
   const ctx = new AudioContext({ latencyHint: 'interactive' });
@@ -184,7 +176,7 @@ export async function iniciarDetector(
     definirFiltroZumbido,
     parar() {
       cancelAnimationFrame(quadroId);
-      for (const t of stream.getTracks()) t.stop();
+      soltar();
       void ctx.close();
     },
   };

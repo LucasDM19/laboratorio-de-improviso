@@ -12,6 +12,14 @@ import {
 } from '../audio/input/entradaPreferida';
 import { CONFIG_PADRAO, Estabilizador, type Quadro } from '../audio/input/estabilizador';
 import type { Canal } from '../audio/input/filtros';
+import {
+  fecharMicrofone,
+  medir,
+  microfoneEmUso,
+  type TempoDeAbertura,
+  temposDaAbertura,
+  zerarTempos,
+} from '../audio/input/microfone';
 import { frequenciaParaNota, type NotaDetectada, nomeDoMidi, solfejoDaClasse } from '../core';
 import {
   calcularPlacar,
@@ -63,6 +71,7 @@ function mensagemDeErro(e: unknown): string {
 export function TesteMicrofone() {
   const montado = useMontado();
   const [abrindo, setAbrindo] = useState(false);
+  const [tempos, setTempos] = useState<readonly TempoDeAbertura[]>([]);
   const [ligado, setLigado] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
   const [leitura, setLeitura] = useState<Leitura | null>(null);
@@ -156,6 +165,7 @@ export function TesteMicrofone() {
   async function ligar(id?: string) {
     setErro(null);
     setAbrindo(true);
+    zerarTempos();
     detectorRef.current?.parar();
     detectorRef.current = null;
     try {
@@ -174,7 +184,8 @@ export function TesteMicrofone() {
       setInfo({ taxa: d.taxaAmostragem, latenciaBase: d.latenciaBaseMs });
       setIdEntrada(d.entrada?.id ?? id ?? '');
       setNomeEntrada(d.entrada?.nome ?? '');
-      setEntradas(await listarEntradas());
+      setEntradas(await medir('listar as entradas', listarEntradas));
+      setTempos(temposDaAbertura());
       setLigado(true);
     } catch (e) {
       desligar();
@@ -186,6 +197,7 @@ export function TesteMicrofone() {
 
   function desligar() {
     detectorRef.current?.parar();
+    fecharMicrofone();
     detectorRef.current = null;
     indiceRef.current = null;
     setIndice(null);
@@ -198,6 +210,16 @@ export function TesteMicrofone() {
     aoQuadroRef.current = aoQuadro;
   }, [aoQuadro]);
   useEffect(() => () => detectorRef.current?.parar(), []);
+
+  // Já aberto (ou abrindo) por outra tela: volta a ouvir na hora, sem outro clique.
+  const ligarRef = useRef(ligar);
+  ligarRef.current = ligar;
+  useEffect(() => {
+    const t = setTimeout(() => {
+      if (microfoneEmUso() && !detectorRef.current) void ligarRef.current();
+    }, 0);
+    return () => clearTimeout(t);
+  }, []);
   useEffect(() => {
     const md = navigator.mediaDevices;
     if (!md) return;
@@ -253,6 +275,7 @@ export function TesteMicrofone() {
     seed,
     navegador: navigator.userAgent,
     taxaAmostragem: info?.taxa,
+    temposDaAberturaMs: tempos,
     latenciaBaseMs: info ? Math.round(info.latenciaBase) : undefined,
     config: CONFIG_PADRAO,
     placar: { ...placar, taxaAcerto: Math.round(placar.taxaAcerto * 1000) / 10 },
@@ -360,6 +383,10 @@ export function TesteMicrofone() {
               </dd>
               <dt>Clareza</dt>
               <dd>{leitura ? leitura.clareza.toFixed(2) : '—'}</dd>
+              <dt>Tempo para ligar</dt>
+              <dd data-testid="tempo-abertura">
+                {tempos.map((t) => `${t.parte}: ${(t.ms / 1000).toFixed(1)} s`).join('; ')}
+              </dd>
               <dt>Volume analisado</dt>
               <dd>
                 <progress max={0.3} value={Math.min(leitura?.rms ?? 0, 0.3)} aria-label="Volume" />

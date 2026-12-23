@@ -6,6 +6,7 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/); 
 
 ### Corrigido
 
+- Espera a cada vez que o microfone era ligado: a entrada agora continua aberta entre as etapas da sessão e entre as telas, e volta a ouvir na hora, sem outro clique. Ela fecha com "Desligar microfone" ou depois de 5 minutos sem uso. O teste do microfone mostra quanto tempo o navegador levou em cada parte da abertura.
 - A entrada de áudio, o canal e o filtro escolhidos no teste do microfone agora valem para o app todo e ficam guardados no aparelho. Antes, os treinos, a jam e a "Sessão de hoje" abriam sempre a entrada padrão do navegador, que podia ser o microfone do PC em vez da interface. Essas telas também mostram qual entrada estão ouvindo e o volume dela.
 - Botões de ligar o microfone que pareciam não fazer nada: enquanto o navegador não responde ao pedido, o teste do microfone, os treinos e a jam mostram "Abrindo o microfone…" e, depois de 3 segundos, o que conferir (aviso de permissão, outro programa usando a interface). O teste do microfone também explica em português quando a entrada não existe ou está ocupada.
 
