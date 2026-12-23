@@ -10,7 +10,8 @@ import { abrirBanco, listarTentativas, registrarTentativa } from '../storage';
 import { TreinoBraco } from './TreinoBraco';
 
 vi.mock('../audio/engine/notaAvulsa', () => ({ tocarNota: () => Promise.resolve() }));
-vi.mock('../audio/input/entradaPreferida', () => ({
+vi.mock('../audio/input/entradaPreferida', async (original) => ({
+  ...(await original<typeof import('../audio/input/entradaPreferida')>()),
   abrirEntradaPreferida: vi.fn(() => Promise.reject(new Error('sem microfone'))),
 }));
 vi.mock('../ui/OuvindoEntrada', () => ({ OuvindoEntrada: () => null }));

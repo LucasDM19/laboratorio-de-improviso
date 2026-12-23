@@ -1,7 +1,10 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   abrirEntradaPreferida,
+  adiantarMicrofone,
+  desligarEntrada,
   lerEntradaPreferida,
+  podeOuvirSozinho,
   salvarEntradaPreferida,
 } from './entradaPreferida';
 
@@ -29,6 +32,7 @@ describe('entrada preferida', () => {
       entrada: null,
       canal: 'mistura',
       filtrarZumbido: true,
+      ligado: false,
     });
     await abrirEntradaPreferida(() => {});
     expect(opcoes()).toEqual([{ filtrarZumbido: true, canal: 'mistura' }]);
@@ -68,5 +72,36 @@ describe('entrada preferida', () => {
     );
     await expect(abrirEntradaPreferida(() => {})).rejects.toThrow('não');
     expect(iniciarDetector).toHaveBeenCalledOnce();
+  });
+
+  describe('abrir sozinho', () => {
+    const comPermissao = (state: string) =>
+      vi.stubGlobal('navigator', { permissions: { query: async () => ({ state }) } });
+    afterEach(() => vi.unstubAllGlobals());
+
+    it('ao carregar o app, abre adiantado e solta, se foi deixado ligado', async () => {
+      comPermissao('granted');
+      await adiantarMicrofone();
+      expect(iniciarDetector).not.toHaveBeenCalled(); // nunca usou o microfone
+
+      const parar = vi.fn();
+      iniciarDetector.mockResolvedValue({ parar });
+      await abrirEntradaPreferida(() => {});
+      await adiantarMicrofone();
+      expect(iniciarDetector).toHaveBeenCalledTimes(2);
+      expect(parar).toHaveBeenCalledOnce();
+    });
+
+    it('nunca faz o navegador perguntar, e "Desligar" vale para a próxima visita', async () => {
+      // Como a versão anterior guardava, sem dizer se ficou ligado.
+      localStorage.setItem('entrada-preferida', JSON.stringify({ entrada: UMC }));
+      comPermissao('prompt');
+      expect(await podeOuvirSozinho()).toBe(false);
+      comPermissao('granted');
+      expect(await podeOuvirSozinho()).toBe(true);
+      desligarEntrada();
+      expect(await podeOuvirSozinho()).toBe(false);
+      expect(lerEntradaPreferida().entrada).toEqual(UMC);
+    });
   });
 });

@@ -27,12 +27,15 @@ export const temposDaAbertura = (): readonly TempoDeAbertura[] => tempos;
 export function zerarTempos() {
   tempos = [];
 }
+export function anotarTempo(parte: string, ms: number) {
+  tempos = [...tempos.filter((t) => t.parte !== parte), { parte, ms: Math.round(ms) }];
+}
 export async function medir<T>(parte: string, fazer: () => Promise<T>): Promise<T> {
   const inicio = performance.now();
   try {
     return await fazer();
   } finally {
-    tempos = [...tempos, { parte, ms: Math.round(performance.now() - inicio) }];
+    anotarTempo(parte, performance.now() - inicio);
   }
 }
 
