@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { adiantarMicrofone } from '../audio/input/entradaPreferida';
 import { intervalBetween } from '../core';
 import { AvisoNovaVersao } from './AvisoNovaVersao';
 import { BasesPagina } from './BasesPagina';
@@ -95,6 +96,7 @@ function Inicio() {
 export function App() {
   const [rota, setRota] = useState<Rota>(rotaAtual);
   const [licao, setLicao] = useState(licaoDoHash);
+  useEffect(() => void adiantarMicrofone(), []);
   useEffect(() => {
     const aoMudar = () => {
       setRota(rotaAtual());

@@ -195,3 +195,57 @@ test('microfone lento abre uma vez só: outras telas não esperam de novo', asyn
     await navegador.close();
   }
 });
+
+test('com o microfone deixado ligado, o app já abre ouvindo na próxima visita', async ({
+  baseURL,
+  browserName,
+}, info) => {
+  test.skip(
+    browserName !== 'chromium' || info.project.name !== 'chromium',
+    'só no Chromium desktop',
+  );
+  const navegador = await abrirComMicrofoneFalso(audioLa2, info.project.use.channel);
+  try {
+    const contexto = await navegador.newContext({ permissions: ['microphone'] });
+    const page = await contexto.newPage();
+    // Conta as aberturas de microfone e de contexto de áudio do app.
+    await page.addInitScript({
+      content: `window.aberturas = 0;
+        window.semSaida = 0;
+        const original = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);
+        navigator.mediaDevices.getUserMedia = (c) => (window.aberturas++, original(c));
+        const Original = window.AudioContext;
+        window.AudioContext = class extends Original {
+          constructor(o) {
+            super(o);
+            if (o?.sinkId?.type === 'none') window.semSaida++;
+          }
+        };`,
+    });
+    const contar = () => page.evaluate('[window.aberturas, window.semSaida]');
+    const menu = page.getByRole('navigation');
+    await page.goto(`${baseURL}/#/teste-microfone`);
+    expect(await contar()).toEqual([0, 0]); // nunca usou: não abre sozinho
+    await page.getByRole('button', { name: 'Ligar microfone' }).click();
+    await expect(page.getByTestId('nota-atual')).toHaveText('Lá (A2)', { timeout: 10_000 });
+
+    // Outra visita: abre adiantado na página inicial, e a sessão já ouve, sem botão nenhum.
+    await page.goto(`${baseURL}/#/`);
+    await page.reload();
+    await expect.poll(contar).toEqual([1, 1]);
+    await menu.getByRole('link', { name: 'Sessão de hoje' }).click();
+    await expect(page.getByText(/^Ouvindo: /)).toBeVisible({ timeout: 1000 });
+    await menu.getByRole('link', { name: 'Teste do microfone' }).click();
+    await expect(page.getByTestId('nota-atual')).toHaveText('Lá (A2)', { timeout: 10_000 });
+    expect(await contar()).toEqual([1, 1]);
+
+    // Desligado, não volta sozinho.
+    await page.getByRole('button', { name: 'Desligar microfone' }).click();
+    await page.reload();
+    await expect(page.getByRole('button', { name: 'Ligar microfone' })).toBeEnabled();
+    await page.waitForTimeout(300);
+    expect(await contar()).toEqual([0, 0]);
+  } finally {
+    await navegador.close();
+  }
+});

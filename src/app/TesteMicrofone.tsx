@@ -7,19 +7,13 @@ import {
 } from '../audio/input/detectorAltura';
 import {
   abrirEntradaPreferida,
+  desligarEntrada,
   lerEntradaPreferida,
   salvarEntradaPreferida,
 } from '../audio/input/entradaPreferida';
 import { CONFIG_PADRAO, Estabilizador, type Quadro } from '../audio/input/estabilizador';
 import type { Canal } from '../audio/input/filtros';
-import {
-  fecharMicrofone,
-  medir,
-  microfoneEmUso,
-  type TempoDeAbertura,
-  temposDaAbertura,
-  zerarTempos,
-} from '../audio/input/microfone';
+import { fecharMicrofone, medir, temposDaAbertura, zerarTempos } from '../audio/input/microfone';
 import { frequenciaParaNota, type NotaDetectada, nomeDoMidi, solfejoDaClasse } from '../core';
 import {
   calcularPlacar,
@@ -31,6 +25,7 @@ import { BracoMini } from '../ui/BracoMini';
 import { EsperandoMicrofone } from '../ui/EsperandoMicrofone';
 import { MedidorCents } from '../ui/MedidorCents';
 import { useMontado } from '../ui/useMontado';
+import { useOuvirSozinho } from './useOuvirSozinho';
 
 const TEMPO_LIMITE_MS = 15000;
 const PAUSA_ENTRE_ALVOS_MS = 700;
@@ -71,7 +66,6 @@ function mensagemDeErro(e: unknown): string {
 export function TesteMicrofone() {
   const montado = useMontado();
   const [abrindo, setAbrindo] = useState(false);
-  const [tempos, setTempos] = useState<readonly TempoDeAbertura[]>([]);
   const [ligado, setLigado] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
   const [leitura, setLeitura] = useState<Leitura | null>(null);
@@ -165,7 +159,7 @@ export function TesteMicrofone() {
   async function ligar(id?: string) {
     setErro(null);
     setAbrindo(true);
-    zerarTempos();
+    if (id) zerarTempos();
     detectorRef.current?.parar();
     detectorRef.current = null;
     try {
@@ -179,13 +173,12 @@ export function TesteMicrofone() {
       }
       d.definirCanal(canal); // o que a lista de canais mostra, mesmo se a entrada mudou
       detectorRef.current = d;
-      if (id && d.entrada) salvarEntradaPreferida({ entrada: d.entrada });
+      if (id && d.entrada) salvarEntradaPreferida({ entrada: d.entrada, ligado: true });
       setCanais(d.canais);
       setInfo({ taxa: d.taxaAmostragem, latenciaBase: d.latenciaBaseMs });
       setIdEntrada(d.entrada?.id ?? id ?? '');
       setNomeEntrada(d.entrada?.nome ?? '');
       setEntradas(await medir('listar as entradas', listarEntradas));
-      setTempos(temposDaAbertura());
       setLigado(true);
     } catch (e) {
       desligar();
@@ -205,21 +198,20 @@ export function TesteMicrofone() {
     setLeitura(null);
   }
 
+  function desligarDeVez() {
+    desligar();
+    desligarEntrada();
+  }
+
   const aoQuadroRef = useRef(aoQuadro);
   useEffect(() => {
     aoQuadroRef.current = aoQuadro;
   }, [aoQuadro]);
   useEffect(() => () => detectorRef.current?.parar(), []);
 
-  // Já aberto (ou abrindo) por outra tela: volta a ouvir na hora, sem outro clique.
-  const ligarRef = useRef(ligar);
-  ligarRef.current = ligar;
-  useEffect(() => {
-    const t = setTimeout(() => {
-      if (microfoneEmUso() && !detectorRef.current) void ligarRef.current();
-    }, 0);
-    return () => clearTimeout(t);
-  }, []);
+  useOuvirSozinho(() => {
+    if (!detectorRef.current) void ligar();
+  });
   useEffect(() => {
     const md = navigator.mediaDevices;
     if (!md) return;
@@ -275,7 +267,7 @@ export function TesteMicrofone() {
     seed,
     navegador: navigator.userAgent,
     taxaAmostragem: info?.taxa,
-    temposDaAberturaMs: tempos,
+    temposDaAberturaMs: temposDaAbertura(),
     latenciaBaseMs: info ? Math.round(info.latenciaBase) : undefined,
     config: CONFIG_PADRAO,
     placar: { ...placar, taxaAcerto: Math.round(placar.taxaAcerto * 1000) / 10 },
@@ -318,7 +310,7 @@ export function TesteMicrofone() {
             Ligar microfone
           </button>
         ) : (
-          <button type="button" onClick={desligar} disabled={abrindo}>
+          <button type="button" onClick={desligarDeVez} disabled={abrindo}>
             Desligar microfone
           </button>
         )}
@@ -385,7 +377,9 @@ export function TesteMicrofone() {
               <dd>{leitura ? leitura.clareza.toFixed(2) : '—'}</dd>
               <dt>Tempo para ligar</dt>
               <dd data-testid="tempo-abertura">
-                {tempos.map((t) => `${t.parte}: ${(t.ms / 1000).toFixed(1)} s`).join('; ')}
+                {temposDaAbertura()
+                  .map((t) => `${t.parte}: ${(t.ms / 1000).toFixed(1)} s`)
+                  .join('; ')}
               </dd>
               <dt>Volume analisado</dt>
               <dd>

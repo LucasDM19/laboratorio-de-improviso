@@ -1,9 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { tocarNota } from '../audio/engine/notaAvulsa';
 import type { Detector } from '../audio/input/detectorAltura';
-import { abrirEntradaPreferida } from '../audio/input/entradaPreferida';
+import { abrirEntradaPreferida, desligarEntrada } from '../audio/input/entradaPreferida';
 import { Estabilizador, type Quadro } from '../audio/input/estabilizador';
-import { fecharMicrofone, microfoneEmUso } from '../audio/input/microfone';
 import {
   nomeDoMidi,
   type PosicaoComGrau,
@@ -33,6 +32,7 @@ import { OuvindoEntrada } from '../ui/OuvindoEntrada';
 import { useMontado } from '../ui/useMontado';
 import { REGIOES } from './BracoPagina';
 import { carregarRevisao } from './revisao';
+import { useOuvirSozinho } from './useOuvirSozinho';
 
 const QUANTIDADE = 10;
 const TEMPO_LIMITE_MS = 20_000;
@@ -285,22 +285,16 @@ export function TreinoBraco({ fixo, aoTerminar }: PropsTreinoBraco = {}) {
 
   function desligarMicrofone() {
     detector.current?.parar();
-    fecharMicrofone();
+    desligarEntrada();
     detector.current = null;
     setMicrofone('desligado');
   }
 
   useEffect(() => () => detector.current?.parar(), []);
 
-  // Já aberto (ou abrindo) por outra tela ou etapa: volta a ouvir na hora, sem outro clique.
-  const ligarRef = useRef(ligarMicrofone);
-  ligarRef.current = ligarMicrofone;
-  useEffect(() => {
-    const t = setTimeout(() => {
-      if (microfoneEmUso() && !detector.current) void ligarRef.current();
-    }, 0);
-    return () => clearTimeout(t);
-  }, []);
+  useOuvirSozinho(() => {
+    if (!detector.current) void ligarMicrofone();
+  });
 
   const acertos = resultados.filter((r) => r.acerto).length;
   const latencia = mediana(

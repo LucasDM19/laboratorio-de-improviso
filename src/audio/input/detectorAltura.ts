@@ -1,7 +1,8 @@
 import { PitchDetector } from 'pitchy';
+import { contextoDeEntrada } from './contexto';
 import type { Quadro } from './estabilizador';
 import { type Canal, CORTE_PASSA_ALTAS_HZ, frequenciasDoZumbido, qDoNotch, rms } from './filtros';
-import { pegarMicrofone } from './microfone';
+import { anotarTempo, microfoneEmUso, pegarMicrofone } from './microfone';
 
 /**
  * Captura o microfone e entrega um Quadro por frame de animação.
@@ -64,10 +65,13 @@ export async function iniciarDetector(
   aoQuadro: (q: Quadro) => void,
   { idEntrada, canal = 'mistura', filtrarZumbido = true, rede = 60 }: OpcoesDetector = {},
 ): Promise<Detector> {
+  const inicio = performance.now();
+  const jaAberto = microfoneEmUso();
+  // Antes do microfone: criar o contexto com a interface já em uso é o caso lento no Windows.
+  const ctx = contextoDeEntrada();
   const { fluxo: stream, soltar } = await pegarMicrofone(idEntrada);
   const trilha = stream.getAudioTracks()[0];
   const canais = trilha?.getSettings().channelCount ?? 1;
-  const ctx = new AudioContext({ latencyHint: 'interactive' });
   const fonte = ctx.createMediaStreamSource(stream);
 
   // Medidores por canal, antes dos filtros, para o diagnóstico.
@@ -138,6 +142,7 @@ export async function iniciarDetector(
   const buffer = new Float32Array(TAMANHO_JANELA);
   let quadroId = 0;
   let volumeAtual = 0;
+  let ouviu = jaAberto;
 
   const ciclo = () => {
     analisador.getFloatTimeDomainData(buffer);
@@ -147,6 +152,10 @@ export async function iniciarDetector(
     });
     const [frequencia, clareza] = detector.findPitch(buffer, ctx.sampleRate);
     volumeAtual = rms(buffer);
+    if (!ouviu && rmsCanais.some((v) => v > 0)) {
+      ouviu = true;
+      anotarTempo('total até o primeiro som', performance.now() - inicio);
+    }
     aoQuadro({ t: performance.now(), frequencia, clareza, rms: volumeAtual, rmsCanais });
     quadroId = requestAnimationFrame(ciclo);
   };
@@ -176,8 +185,11 @@ export async function iniciarDetector(
     definirFiltroZumbido,
     parar() {
       cancelAnimationFrame(quadroId);
+      // O contexto é compartilhado e continua: basta tirar esta análise dele.
+      fonte.disconnect();
+      comFiltro.disconnect();
+      semFiltro.disconnect();
       soltar();
-      void ctx.close();
     },
   };
 }
