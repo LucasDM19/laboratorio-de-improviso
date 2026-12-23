@@ -10,11 +10,13 @@ import {
   posicoesDaClasse,
   posicoesDoConjunto,
   solfejoDaClasse,
+  type TipoAcorde,
 } from '../core';
 import {
   avaliarArpejo,
   avaliarIntervalo,
   avaliarNota,
+  cifrasDosTipos,
   descreverAlvo,
   gerarPerguntas,
   nomeDoIntervalo,
@@ -22,6 +24,7 @@ import {
   posicoesDoMidi,
   type TipoExercicio,
 } from '../exercises/braco';
+import { type Apoio, apoioDoArpejo } from '../progress/apoio';
 import { XP_ACERTO, XP_ERRO } from '../progress/pontuacao';
 import { abrirBanco, registrarTentativa } from '../storage';
 import { Braco } from '../ui/Braco';
@@ -45,6 +48,11 @@ type Via = 'clique' | 'microfone';
 interface Resultado {
   acerto: boolean;
   latenciaMs: number | null;
+}
+
+/** Quais notas do arpejo ficam à vista: as do apoio e as que a pessoa já tocou. */
+function notaAVista(indice: number, passo: number, apoio: Apoio) {
+  return apoio === 'todas' || indice < passo || (apoio === 'raiz' && indice === 0);
 }
 
 /** Casas que respondem a pergunta, para mostrar depois da resposta. */
@@ -80,7 +88,13 @@ function mediana(valores: number[]) {
 
 export interface PropsTreinoBraco {
   /** Na "Sessão de hoje": exercício já escolhido, sem os controles. */
-  fixo?: { tipo: TipoExercicio; regiao: ChaveRegiao; quantidade: number };
+  fixo?: {
+    tipo: TipoExercicio;
+    regiao: ChaveRegiao;
+    quantidade: number;
+    /** Nos arpejos: só estes tipos de acorde (padrão: todos). */
+    acordes?: readonly TipoAcorde[] | undefined;
+  };
   aoTerminar?: (resultado: { acertos: number; total: number }) => void;
 }
 
@@ -91,6 +105,10 @@ export function TreinoBraco({ fixo, aoTerminar }: PropsTreinoBraco = {}) {
   const [indice, setIndice] = useState(0);
   const [passo, setPasso] = useState(0);
   const [errosNaPergunta, setErrosNaPergunta] = useState(0);
+  /** Quanto cada acorde da rodada mostra no braço, pelo histórico de quem toca. */
+  const [apoios, setApoios] = useState<ReadonlyMap<string, Apoio>>(new Map());
+  /** Pediu para ver as notas que estavam escondidas: não conta como acerto. */
+  const [ajuda, setAjuda] = useState(false);
   const [respondida, setRespondida] = useState(false);
   const [feedback, setFeedback] = useState<{
     texto: string;
@@ -110,20 +128,42 @@ export function TreinoBraco({ fixo, aoTerminar }: PropsTreinoBraco = {}) {
   const banco = useMemo(() => abrirBanco(), []);
 
   const pergunta = perguntas[indice];
+  const apoio: Apoio =
+    ajuda || pergunta?.tipo !== 'arpejo' ? 'todas' : (apoios.get(pergunta.cifra) ?? 'todas');
+  const marcadas = useMemo(() => {
+    if (!pergunta) return [];
+    if (respondida) return respostaNoBraco(pergunta);
+    if (pergunta.tipo !== 'arpejo') return [];
+    const aVista = new Set(pergunta.graus.filter((_, i) => notaAVista(i, passo, apoio)));
+    return respostaNoBraco(pergunta).filter((m) => aVista.has(m.grau));
+  }, [pergunta, respondida, passo, apoio]);
   const emAndamento = pergunta !== undefined && resultados.length < perguntas.length;
   const terminou = perguntas.length > 0 && resultados.length === perguntas.length;
   const { casaMin, casaMax } = REGIOES[regiao];
 
   async function comecar() {
-    const { ponderar, revisar: vencidos } = await carregarRevisao(banco, `braco:${tipo}`);
-    setRevisar(vencidos);
-    setPerguntas(
-      gerarPerguntas(
-        tipo,
-        fixo?.quantidade ?? QUANTIDADE,
-        Date.now() >>> 0,
-        { casaMin, casaMax },
-        ponderar,
+    const {
+      ponderar,
+      revisar: vencidos,
+      tentativas,
+    } = await carregarRevisao(banco, `braco:${tipo}`);
+    const acordes = tipo === 'arpejo' ? fixo?.acordes : undefined;
+    const pedidas = acordes && cifrasDosTipos(acordes);
+    setRevisar(pedidas ? vencidos.filter((c) => pedidas.has(c)) : vencidos);
+    const novas = gerarPerguntas(
+      tipo,
+      fixo?.quantidade ?? QUANTIDADE,
+      Date.now() >>> 0,
+      { casaMin, casaMax },
+      ponderar,
+      acordes,
+    );
+    setPerguntas(novas);
+    setApoios(
+      new Map(
+        novas.flatMap((p) =>
+          p.tipo === 'arpejo' ? [[p.cifra, apoioDoArpejo(tentativas, p.cifra)] as const] : [],
+        ),
       ),
     );
     setIndice(0);
@@ -134,6 +174,7 @@ export function TreinoBraco({ fixo, aoTerminar }: PropsTreinoBraco = {}) {
   function novaPergunta() {
     setPasso(0);
     setErrosNaPergunta(0);
+    setAjuda(false);
     setRespondida(false);
     setFeedback(null);
     caminho.current = [];
@@ -157,13 +198,19 @@ export function TreinoBraco({ fixo, aoTerminar }: PropsTreinoBraco = {}) {
         acerto,
         latenciaMs,
         data: Date.now(),
-        detalhes: { via, notasNoCaminho: caminho.current, regiao: p.regiao },
+        detalhes: {
+          via,
+          notasNoCaminho: caminho.current,
+          regiao: p.regiao,
+          ...(p.tipo === 'arpejo' && { apoio }),
+          ...(ajuda && { ajuda }),
+        },
       }).catch(() => {
         // Sem IndexedDB (modo privado antigo, por exemplo) o treino continua, só não guarda.
       });
       setTimeout(() => proxima.current?.focus(), 0);
     },
-    [banco],
+    [banco, ajuda, apoio],
   );
 
   /** Uma nota tocada: clicando é resposta; pelo microfone, erro vira dica (nota do caminho). */
@@ -173,8 +220,12 @@ export function TreinoBraco({ fixo, aoTerminar }: PropsTreinoBraco = {}) {
       if (pergunta.tipo === 'arpejo') {
         const a = avaliarArpejo(pergunta, passo, midi);
         if (a.acerto) {
-          setFeedback({ texto: a.explicacao, tom: 'certo' });
-          if (a.concluido) finalizar(pergunta, errosNaPergunta === 0, midi, via);
+          const texto =
+            a.concluido && ajuda
+              ? `${a.explicacao} Como você pediu para ver as notas, ele volta na revisão.`
+              : a.explicacao;
+          setFeedback({ texto, tom: 'certo' });
+          if (a.concluido) finalizar(pergunta, errosNaPergunta === 0 && !ajuda, midi, via);
           else setPasso(passo + 1);
         } else {
           if (via === 'clique') setErrosNaPergunta((n) => n + 1);
@@ -193,7 +244,7 @@ export function TreinoBraco({ fixo, aoTerminar }: PropsTreinoBraco = {}) {
         setFeedback({ texto: a.explicacao, tom: 'dica' });
       }
     },
-    [pergunta, respondida, passo, errosNaPergunta, finalizar],
+    [pergunta, respondida, passo, errosNaPergunta, ajuda, finalizar],
   );
 
   const aoQuadro = useRef<(q: Quadro) => void>(() => {});
@@ -201,7 +252,13 @@ export function TreinoBraco({ fixo, aoTerminar }: PropsTreinoBraco = {}) {
     for (const e of estab.current.processar(q)) {
       if (e.tipo === 'nota') responder(e.nota.midi, 'microfone');
     }
-    if (pergunta && !respondida && q.t - inicio.current > TEMPO_LIMITE_MS) {
+    // Arpejo não tem limite: são várias notas para achar, e quem não sabe pode pedir para ver.
+    if (
+      pergunta &&
+      pergunta.tipo !== 'arpejo' &&
+      !respondida &&
+      q.t - inicio.current > TEMPO_LIMITE_MS
+    ) {
       setFeedback({
         texto: 'O tempo acabou. Veja no braço onde estava a resposta.',
         tom: 'errado',
@@ -330,7 +387,7 @@ export function TreinoBraco({ fixo, aoTerminar }: PropsTreinoBraco = {}) {
           </p>
           {indice === 0 && revisar.length > 0 && (
             <p className="revisao" data-testid="revisao">
-              Voltam mais vezes nesta rodada, porque você errou antes:{' '}
+              Voltam mais vezes nesta rodada, porque você errou ou pediu ajuda antes:{' '}
               {revisar.map((r) => descreverItemBraco(tipo, r)).join(', ')}.
             </p>
           )}
@@ -341,10 +398,29 @@ export function TreinoBraco({ fixo, aoTerminar }: PropsTreinoBraco = {}) {
             <ol className="passos-arpejo" aria-label="Notas do arpejo">
               {pergunta.graus.map((g, i) => (
                 <li key={g} aria-current={i === passo && !respondida ? 'step' : undefined}>
-                  {i < passo || respondida ? `${g} (${pergunta.notas[i]})` : g}
+                  {respondida || notaAVista(i, passo, apoio) ? `${g} (${pergunta.notas[i]})` : g}
                 </li>
               ))}
             </ol>
+          )}
+          {pergunta.tipo === 'arpejo' && !respondida && (
+            <p className="legenda-jam" data-testid="apoio">
+              {ajuda
+                ? 'As notas estão marcadas no braço. Esta pergunta não conta como acerto, e o acorde volta na revisão.'
+                : apoio === 'todas'
+                  ? 'As notas estão marcadas no braço pelo grau. Toque na ordem; conforme você acerta este acorde, elas vão sumindo.'
+                  : apoio === 'raiz'
+                    ? 'Agora só a fundamental (1) está marcada. Ache as outras a partir dela.'
+                    : 'Agora é de memória: cada nota aparece no braço quando você acerta.'}{' '}
+              Sem limite de tempo.
+            </p>
+          )}
+          {pergunta.tipo === 'arpejo' && !respondida && apoio !== 'todas' && (
+            <p>
+              <button type="button" onClick={() => setAjuda(true)}>
+                Ver as notas no braço
+              </button>
+            </p>
           )}
         </section>
       )}
@@ -353,7 +429,7 @@ export function TreinoBraco({ fixo, aoTerminar }: PropsTreinoBraco = {}) {
         <Braco
           casaMin={pergunta.regiao.casaMin}
           casaMax={pergunta.regiao.casaMax}
-          marcadas={respondida ? respostaNoBraco(pergunta) : []}
+          marcadas={marcadas}
           rotulo={pergunta.tipo === 'arpejo' ? 'grau' : pergunta.tipo === 'nota' ? 'nota' : 'grau'}
           destaque={pergunta.tipo === 'intervalo' ? pergunta.origem : null}
           rotuloAcessivel="Braço para responder"

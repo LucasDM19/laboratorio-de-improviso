@@ -108,6 +108,11 @@ export function posicoesDoMidi(midi: number, regiao: RegiaoExercicio): PosicaoNo
     .map(({ corda, casa }) => ({ corda, casa }));
 }
 
+/** Cifras de um conjunto de tipos de acorde em todas as raízes (os itens de revisão do arpejo). */
+export function cifrasDosTipos(tipos: readonly TipoAcorde[]): Set<string> {
+  return new Set(CLASSES.flatMap((r) => tipos.map((t) => acorde(r, t).nome)));
+}
+
 /** Peso de cada item na revisão espaçada (classe, intervalo ou cifra); padrão: todos iguais. */
 export type Ponderador = (item: string) => number;
 
@@ -115,7 +120,8 @@ function gerarUma(
   tipo: TipoExercicio,
   aleatorio: () => number,
   regiao: RegiaoExercicio,
-  ponderar?: Ponderador,
+  ponderar: Ponderador | undefined,
+  acordes: readonly TipoAcorde[],
 ): Pergunta {
   if (tipo === 'nota') {
     const classe = escolherPonderado(aleatorio, CLASSES, ponderar);
@@ -149,7 +155,7 @@ function gerarUma(
     }
   }
   // Cada combinação de raiz e tipo é um item de revisão (a cifra, ex.: "Am7").
-  const combinacoes = CLASSES.flatMap((r) => ACORDES.map((t) => ({ r, t, c: acorde(r, t) })));
+  const combinacoes = CLASSES.flatMap((r) => acordes.map((t) => ({ r, t, c: acorde(r, t) })));
   const {
     r: raiz,
     t: tipoAcorde,
@@ -167,19 +173,26 @@ function gerarUma(
   };
 }
 
-/** Sequência de perguntas com seed (mesmo seed, mesmas perguntas). */
+/**
+ * Sequência de perguntas com seed (mesmo seed, mesmas perguntas). `acordes` limita os tipos de
+ * acorde pedidos nos arpejos; sem ele, vale qualquer um.
+ */
 export function gerarPerguntas(
   tipo: TipoExercicio,
   quantidade: number,
   seed: number,
   regiao: RegiaoExercicio,
   ponderar?: Ponderador,
+  acordes: readonly TipoAcorde[] = ACORDES,
 ): Pergunta[] {
+  if (acordes.length === 0) throw new Error('Nenhum tipo de acorde para perguntar');
   if (regiao.casaMin < 0 || regiao.casaMax < regiao.casaMin) {
     throw new Error(`Região inválida: ${regiao.casaMin}–${regiao.casaMax}`);
   }
   const aleatorio = criarAleatorio(seed);
-  return Array.from({ length: quantidade }, () => gerarUma(tipo, aleatorio, regiao, ponderar));
+  return Array.from({ length: quantidade }, () =>
+    gerarUma(tipo, aleatorio, regiao, ponderar, acordes),
+  );
 }
 
 /** "Toque a nota X": qualquer oitava vale. */

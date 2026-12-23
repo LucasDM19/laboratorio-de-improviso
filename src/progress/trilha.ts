@@ -1,5 +1,6 @@
 import { FONTES } from '../content/carregar';
 import { LICOES, type Licao, type Pratica } from '../content/licoes';
+import type { TipoAcorde } from '../core';
 import { nivelDoDiagnostico } from './diagnostico';
 import type { TentativaParaRevisao } from './revisao';
 
@@ -16,6 +17,18 @@ export function licoesConcluidas(tentativas: readonly TentativaDaTrilha[]): Set<
   return new Set(
     tentativas.filter((t) => t.exercicio === EXERCICIO_LICAO && t.acerto).map((t) => t.alvo),
   );
+}
+
+/**
+ * Tipos de acorde já apresentados pelas lições concluídas. O diagnóstico não conta: ele não testa
+ * arpejos, então pular um nível não quer dizer que a pessoa os conheça.
+ */
+export function acordesApresentados(
+  tentativas: readonly TentativaDaTrilha[],
+  licoes: readonly Licao[] = LICOES,
+): TipoAcorde[] {
+  const feitas = licoesConcluidas(tentativas);
+  return [...new Set(licoes.filter((l) => feitas.has(l.id)).flatMap((l) => l.acordes))];
 }
 
 /**

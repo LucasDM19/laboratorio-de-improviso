@@ -1,6 +1,7 @@
 import { parse } from 'yaml';
 import { z } from 'zod';
 import texto from '../../content/licoes.yaml?raw';
+import { TIPOS_ACORDE, type TipoAcorde } from '../core';
 import { FONTES } from './carregar';
 import { MISSOES } from './missoes';
 
@@ -35,6 +36,11 @@ export const SchemaLicao = z.object({
   /** Chave de uma seção em content/fontes.yaml. */
   fonte: z.string(),
   texto: z.array(z.string().min(1)).min(1),
+  /**
+   * Tipos de acorde que a lição apresenta. A prática de arpejo dela só pede esses, e a "Sessão de
+   * hoje" só passa a pedi-los depois que a lição é concluída.
+   */
+  acordes: z.array(z.enum(Object.keys(TIPOS_ACORDE) as [TipoAcorde, ...TipoAcorde[]])).default([]),
   passos: z.array(z.string().min(1)).default([]),
   pratica: SchemaPratica,
 });
@@ -54,6 +60,9 @@ export const SchemaLicoes = z
       const p = l.pratica;
       if (p.tipo === 'jam' && !MISSOES.some((m) => m.id === p.missao)) {
         ctx.addIssue({ code: 'custom', message: `${l.id}: missão inexistente` });
+      }
+      if (p.tipo === 'braco' && p.exercicio === 'arpejo' && l.acordes.length === 0) {
+        ctx.addIssue({ code: 'custom', message: `${l.id}: prática de arpejo sem acordes` });
       }
       if (l.nivel < nivelAnterior) {
         ctx.addIssue({ code: 'custom', message: `${l.id}: lições fora da ordem dos níveis` });
